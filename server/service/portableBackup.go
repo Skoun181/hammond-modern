@@ -27,7 +27,7 @@ import (
 
 const (
 	PortableBackupVersion       = 1
-	PortableAppVersion          = "1.2.0"
+	PortableAppVersion          = "1.3.0"
 	PortableMaxZIP        int64 = 512 << 20
 	PortableMaxData       int64 = 1024 << 20
 	PortableMaxFiles            = 10000
