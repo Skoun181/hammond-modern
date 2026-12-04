@@ -240,12 +240,18 @@ func RegisterOIDCSettingsController(router *gin.RouterGroup) {
 			return value
 		}
 		userID := c.GetString("userId")
+		model, _ := c.Get("userModel")
+		user, ok := model.(db.User)
+		if !ok || userID == "" || user.ID != userID || user.IsDisabled {
+			c.AbortWithStatus(http.StatusUnauthorized)
+			return
+		}
 		mapped := false
 		for _, id := range s.Subjects { if id == userID { mapped = true } }
 		// Never return the secret or other users' subject mappings.
 		c.JSON(http.StatusOK, gin.H{"enabled": s.Enabled, "configured": s.Configured,
 			"issuer": safeURL(s.Issuer), "clientId": s.ClientID, "redirectUri": safeURL(s.RedirectURI),
 			"group": s.Group, "secretSet": s.Secret != "", "secureCookie": os.Getenv("SESSION_COOKIE_SECURE") == "1",
-			"localUserId": userID, "mapped": mapped && s.Enabled, "ssoMaxMinutes": int(service.FederatedLifetime.Minutes())})
+			"localUserId": userID, "localEmail": user.Email, "mapped": mapped && s.Enabled, "ssoMaxMinutes": int(service.FederatedLifetime.Minutes())})
 	})
 }

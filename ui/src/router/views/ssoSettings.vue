@@ -18,11 +18,13 @@ export default {
     <p v-else-if="!status">Konfiguration wird geladen …</p>
     <template v-else>
       <p><strong>Status:</strong> {{ status.enabled ? 'Aktiviert' : status.configured ? 'Konfiguration unvollständig oder ungültig' : 'Nicht eingerichtet' }}</p>
-      <b-field label="Issuer"><b-input :value="status.issuer || 'Nicht gesetzt'" readonly expanded /></b-field>
-      <b-field label="Client ID"><b-input :value="status.clientId || 'Nicht gesetzt'" readonly expanded /></b-field>
-      <b-field label="Redirect URI"><b-input :value="status.redirectUri || 'Nicht gesetzt'" readonly expanded /></b-field>
-      <b-field label="Benötigte Gruppe"><b-input :value="status.group" readonly expanded /></b-field>
-      <b-field label="Deine lokale Benutzer-ID (für die SSO-Zuordnung)"><b-input :value="status.localUserId" readonly expanded /></b-field>
+      <b-field label="Issuer"><input class="input" :value="status.issuer || 'Nicht gesetzt'" readonly /></b-field>
+      <b-field label="Client ID"><input class="input" :value="status.clientId || 'Nicht gesetzt'" readonly /></b-field>
+      <b-field label="Redirect URI"><input class="input" :value="status.redirectUri || 'Nicht gesetzt'" readonly /></b-field>
+      <b-field label="Benötigte Gruppe"><input class="input" :value="status.group" readonly /></b-field>
+      <b-field label="Deine lokale Anmelde-E-Mail"><input class="input" :value="status.localEmail || 'Nicht verfügbar'" readonly /></b-field>
+      <b-field label="Deine lokale Benutzer-ID (für die SSO-Zuordnung)"><input id="settings-hammond-user-id" class="input" :value="status.localUserId || 'Nicht verfügbar'" readonly /></b-field>
+      <p class="help">Die ID wird automatisch geladen. Verwende sie rechts im Subject-Mapping. Wenn ID und Login-E-Mail gleich sind, ist die E-Mail der richtige Wert; der Anzeigename ist es nicht.</p>
       <p><strong>Client Secret:</strong> {{ status.secretSet ? 'Hinterlegt (verborgen)' : 'Nicht hinterlegt' }}</p>
       <p><strong>Secure Cookie:</strong> {{ status.secureCookie ? 'Aktiviert' : 'Nicht aktiviert' }}</p>
       <p><strong>Kontozuordnung:</strong> {{ status.mapped ? 'Vorhanden' : 'Nicht aktiv' }}</p>

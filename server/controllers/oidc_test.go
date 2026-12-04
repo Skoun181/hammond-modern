@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 
+	"github.com/akhilrex/hammond/db"
 	"github.com/gin-gonic/gin"
 )
 
@@ -61,7 +62,10 @@ func TestOIDCSettingsNeverExposeSecretsOrOtherMappings(t *testing.T) {
 	api := r.Group("/api")
 	RegisterOIDCAnonController(api)
 	api.Use(func(c *gin.Context) {
-		c.Set("userId", "local-user-1")
+		var user db.User
+		user.ID, user.Email = "local-user-1", "admin@example.org"
+		c.Set("userId", user.ID)
+		c.Set("userModel", user)
 		c.Next()
 	})
 	RegisterOIDCSettingsController(api)
@@ -75,5 +79,21 @@ func TestOIDCSettingsNeverExposeSecretsOrOtherMappings(t *testing.T) {
 			t.Fatal("sensitive settings exposed")
 		}
 		if w.Header().Get("Cache-Control") != "no-store" { t.Fatal("missing cache control") }
+		if path == "/api/integrations/oidc/settings" &&
+			(!strings.Contains(body, `"localUserId":"local-user-1"`) || !strings.Contains(body, `"localEmail":"admin@example.org"`)) {
+			t.Fatal("current account information missing")
+		}
+		if path == "/api/auth/oidc/status" && strings.Contains(body, "admin@example.org") {
+			t.Fatal("account information exposed by public status")
+		}
 	}
+}
+
+func TestOIDCSettingsRequiresCurrentUserModel(t *testing.T) {
+	r := gin.New()
+	api := r.Group("/api")
+	RegisterOIDCSettingsController(api)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest("GET", "/api/integrations/oidc/settings", nil))
+	if w.Code != 401 { t.Fatalf("expected 401, got %d", w.Code) }
 }

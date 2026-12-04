@@ -1,23 +1,60 @@
-# Hammond Modern – optionales authentik-SSO (Develop)
+# Hammond Modern – authentik-SSO einrichten
 
-Die lokale Anmeldung bleibt verfügbar. In Settings → SSO / authentik sind
-Konfigurationsstatus, eigene lokale Benutzer-ID und eine integrierte Anleitung
-über ? sichtbar. Keine Secrets werden angezeigt. Hammond hat eigene Benutzer
-und Fahrzeugfreigaben: jedes OIDC-Subject wird explizit einem bereits vorhandenen
-lokalen Konto zugeordnet, ohne JIT-Kontoerstellung, E-Mail-Matching oder
-Rollenübernahme. Gruppenmitgliedschaft allein reicht nicht.
+Die Anmeldung über OpenID Connect (OIDC) ist optional. Der lokale Login bleibt verfügbar.
+Hammond ordnet jedem zugelassenen authentik-Konto ein ausdrücklich ausgewähltes bestehendes
+Hammond-Konto zu. Fahrzeugfreigaben und lokale Rollen bleiben erhalten. Es gibt keine
+automatische Kontoerstellung oder Übernahme von Adminrechten.
 
-1. Vertrauenswürdige HTTPS-Adresse und Reverse Proxy (externen Host-Header erhalten) einrichten.
-2. In authentik Gruppe (z. B. hammond-users) anlegen, Benutzer hinzufügen.
-3. Application / OAuth2 Provider erstellen, confidential, Client-ID/Secret,
-   RSA Signing Key (RS256), kein Encryption Key, eigener Issuer, Subject mode
-   Based on user UUID. Scope Mappings openid und profile, Include claims in ID token.
-4. Strict Redirect URI: https://HAMMOND-DOMAIN/api/auth/oidc/callback.
-   Application an die Gruppe binden.
-5. Lokal in Hammond anmelden, unter Settings → SSO die lokale User-ID kopieren.
-   Aus authentik Directory → Users bzw. der administrativen core/users-API
-   die jeweilige User-UUID übernehmen. Diese UUID ist bei dem gewählten Subject
-   mode der sub. Das JSON-Objekt ordnet UUIDs den lokalen IDs zu (1:1).
+Unter **Settings → SSO / authentik → ?** findest du die Anleitung auch direkt in Hammond.
+
+## 1. HTTPS und DNS vorbereiten
+
+- DNS-Namen für Hammond erstellen und HTTPS-Reverse-Proxy mit gültigem Zertifikat einrichten.
+- Externen Host-Header erhalten und an den tatsächlich veröffentlichten Hammond-Port weiterleiten.
+- Lokalen Login über HTTPS testen; der Container muss auch authentik per vertrauenswürdigem HTTPS erreichen.
+- Bestehendes Datenvolume sichern.
+
+## 2. Gruppe und Anwendung erstellen
+
+In authentik unter Directory → Groups eine Gruppe erstellen, z. B. `hammond-users`.
+Gewünschte Benutzer hinzufügen, keine Superuser-Rechte vergeben.
+
+Unter Applications → Applications → Create with provider eine Anwendung und einen OAuth2/OpenID Provider erstellen:
+
+| Einstellung | Wert (Beispiel) |
+| --- | --- |
+| Application Name | Hammond Modern |
+| Slug | hammond-develop |
+| Client Type | Confidential |
+| Client ID | hammond-develop |
+| Client Secret | Generierten Wert sicher aufbewahren |
+| Authorization Flow | Implicit consent oder gewünschter Consent-Flow |
+| Signing Key | RSA-Zertifikat (RS256) |
+| Encryption Key | Leer |
+| Redirect URI (Strict) | https://HAMMOND-DOMAIN/api/auth/oidc/callback |
+| Scope Mappings | openid, profile |
+| Include claims in ID token | Aktiviert |
+| Issuer mode | Eigener Issuer pro Provider |
+| Subject mode | Based on user UUID (empfohlen für neue Einrichtungen) |
+
+Die Anwendung unter Policy / Group / User Bindings an dieselbe Gruppe binden.
+
+## 3. Konten zuordnen
+
+1. Lokal mit dem gewünschten Hammond-Konto anmelden. Der Loginname ist die E-Mail-Adresse, z. B. `admin@example.org`, nicht der Anzeigename.
+2. Unter Settings → SSO werden die lokale Login-E-Mail und die tatsächliche Benutzer-ID angezeigt. Die ID ist kopierbar, aber nicht editierbar.
+3. In authentik unter Directory → Users den richtigen Benutzer auswählen. Bei UUID Subject mode die Benutzer-UUID übernehmen (ggf. über die Admin-API `/api/v3/core/users/`, Feld `uuid`). Links muss der exakte OIDC-Claim `sub` stehen. Bei einer bestehenden Konfiguration mit **Based on the User's Email** ist links die authentik-E-Mail gemeint, nicht der Anzeigename. E-Mail-Subjects erfordern eindeutige, administrativ kontrollierte und nicht eigenmächtig änderbare Adressen. Für neue Einrichtungen UUID bevorzugen. Bei funktionierender Konfiguration Subject mode und Mapping nicht ändern.
+4. Rechts im JSON-Mapping die tatsächliche Hammond-Benutzer-ID eintragen. Wenn sie der E-Mail-Adresse entspricht, ist diese E-Mail richtig. Beispiel:
+
+```yaml
+HAMMOND_OIDC_SUBJECT_MAP: '{"AUTHENTIK-USER-UUID":"admin@example.org"}'
+```
+
+Jede lokale ID darf nur einmal zugeordnet werden. Die integrierte Hilfe zeigt ein Beispiel mit der eigenen aktuellen ID.
+
+## 4. Docker konfigurieren
+
+Im bestehenden Service unter environment ergänzen (vorhandene Volumes und Ports beibehalten):
 
 ```yaml
 environment:
@@ -30,19 +67,29 @@ environment:
   HAMMOND_OIDC_SUBJECT_MAP: '{"AUTHENTIK-USER-UUID":"HAMMOND-USER-ID"}'
 ```
 
-Issuer exakt aus Discovery übernehmen. Secret in Stack-Variablen hinterlegen,
-nicht committen. Bestehende Volumes beibehalten, vorher Backup. Nach Redeploy
-lokale Anmeldung über HTTPS und SSO testen, nicht zugeordnete/deaktivierte Konten
-müssen abgewiesen werden. SSO-Anmeldung endet spätestens nach acht Stunden
-auch bei Refresh; bestehende lokale Session-Laufzeiten bleiben unverändert.
-Gruppen und Zuordnungen werden beim neuen SSO-Login geprüft, nicht kontinuierlich.
-Bei Entzug eines Zugangs das zugeordnete lokale Konto deaktivieren bzw. seine
-Sitzungen widerrufen, wenn ein sofortiger Entzug nötig ist. Logout beendet nur
-die Hammond-Sitzung. Bei einem Ausfall des IdP lokal anmelden; unvollständige
-SSO-Konfiguration deaktiviert den SSO-Button. Container-Logs zeigen feste
-Fehlerkategorien ohne Codes oder Secrets.
+Issuer exakt aus dem Discovery-Dokument übernehmen. Den Secret in Stack-Variablen hinterlegen,
+nicht committen. Stack neu deployen. Bei Secure Cookie muss auch der lokale Login über HTTPS erfolgen.
 
+## 5. Testen
+
+Im privaten Browserfenster lokal anmelden, abmelden und authentik testen. Dieselben Daten und Rechte
+müssen sichtbar sein. Nicht zugeordnete oder deaktivierte Konten dürfen nicht zugreifen.
+
+SSO-Sitzungen enden spätestens nach acht Stunden auch bei Refresh. Lokale Sitzungsdauer bleibt unverändert.
+Gruppen und Zuordnungen werden beim neuen SSO-Login geprüft. Für sofortigen Entzug das lokale Konto
+deaktivieren bzw. seine Sitzungen widerrufen. Der Logout beendet nur die Hammond-Sitzung.
+
+## 6. Fehlerbehebung
+
+| Meldung | Prüfen |
+| --- | --- |
+| SSO-Button fehlt | HTTPS, Secure Cookie, Client-Daten, JSON-Mapping |
+| Token konnte nicht verifiziert werden | RSA Signing Key, kein Encryption Key, JWKS, Issuer, Client ID, Uhrzeit |
+| Konto nicht freigegeben | Gruppe, profile-Mapping, Include claims in ID token, exaktes Subject und lokale ID |
+| Token-Austausch fehlgeschlagen | Secret, Client ID, Redirect URI, DNS/TLS |
+| authentik nicht erreichbar | Lokalen Login nutzen |
+
+Keine TLS- oder Signaturprüfung abschalten. Logs ohne Tokens oder Zugangsdaten teilen.
 Home Assistant bleibt separat per persönlichem read-only API-Schlüssel erreichbar.
-Die neue SSO-Zuordnung liegt in der Container-Konfiguration, nicht im Backup.
-Nach einem Restore oder Umzug lokale Benutzer-IDs und Zuordnungen überprüfen,
-bevor SSO wieder aktiviert wird.
+Die SSO-Zuordnung liegt in der Container-Konfiguration, nicht im Backup.
+Nach Restore oder Umzug lokale IDs und Zuordnungen überprüfen, bevor SSO wieder aktiviert wird.

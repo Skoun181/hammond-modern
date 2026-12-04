@@ -394,3 +394,11 @@ body { font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
 .hm-guide pre { white-space:pre; overflow:auto; max-width:100%; background:var(--hm-input); color:var(--hm-text); border:1px solid var(--hm-border); border-radius:10px; padding:1rem; margin:.8rem 0; font-size:.82rem; }
 .hm-guide dt { font-weight:700; margin-top:.8rem; }
 .hm-guide dd { margin: .3rem 0 1rem; color:var(--hm-muted); }
+.hm-guide ol,.hm-guide ul { padding-left:1.55rem; margin:.8rem 0 1.15rem; }
+.hm-guide ol { list-style:decimal; }
+.hm-guide li { margin:.45rem 0; padding-left:.2rem; overflow-wrap:anywhere; }
+.hm-guide h3.title { margin-top:1.5rem; margin-bottom:.65rem; }
+.hm-guide-table td,.hm-guide-table th { vertical-align:top; white-space:normal; overflow-wrap:anywhere; }
+.hm-guide-table th:first-child,.hm-guide-table td:first-child { width:38%; }
+.hm-guide .table-container { margin:.8rem 0 1rem; }
+.hm-account-details { background:var(--hm-input); border:1px solid var(--hm-border); border-radius:10px; padding:1rem; margin:1rem 0; }
