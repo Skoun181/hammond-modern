@@ -44,7 +44,21 @@ test('sets up, logs in, creates a vehicle and exports a backup', async ({ page }
   await expect(page.getByRole('heading', { name: 'Statistiken' })).toBeVisible()
   await expect(page.locator('canvas')).toBeVisible()
 
+  await page.goto('/settings')
+  await expect(page.getByRole('heading', { name: 'Home Assistant', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'SSO / authentik', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Backup & Umzug', exact: true })).toBeVisible()
+  await expect(page.locator('#sso')).toContainText('Nicht eingerichtet')
+  await page.getByRole('link', { name: 'Hilfe zu Home Assistant' }).click()
+  await expect(page).toHaveURL(/\/help\/home-assistant$/)
+  await expect(page.getByRole('heading', { name: 'Home Assistant einrichten' })).toBeVisible()
+  await page.getByRole('link', { name: 'Zurück zu Settings', exact: true }).last().click()
+  await page.getByRole('link', { name: 'Hilfe zur Einrichtung von SSO' }).click()
+  await expect(page).toHaveURL(/\/help\/sso$/)
+  await expect(page.getByRole('heading', { name: 'authentik (OIDC) einrichten' })).toBeVisible()
+
   await page.goto('/admin/backup')
+  await expect(page).toHaveURL(/\/settings#backup$/)
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: /Backup herunterladen/i }).click(),
