@@ -4,9 +4,19 @@
 
 Hammond Modern ist ein unabhängiger Community-Fork von [akhilrex/hammond](https://github.com/akhilrex/hammond). Das Projekt ist **nicht offiziell mit dem Originalautor verbunden**.
 
-**Stable-Version: v1.2.0** · Weiterentwicklung im Develop-Branch · [Releases](https://github.com/Skoun181/hammond-modern/releases) · [Änderungsverlauf](CHANGELOG-MODERN.md)
+**Stable-Stand: v1.3.0** · Weiterentwicklung im Develop-Branch · [Releases](https://github.com/Skoun181/hammond-modern/releases) · [Änderungsverlauf](CHANGELOG-MODERN.md)
 
 > **Teststand:** Die alltäglichen Funktionen und die Migrationsvorschau wurden auf einer privaten Debian-13-LXC-Installation getestet. Das Docker-Hub-Image wurde außerdem erfolgreich auf einer Synology über Dockhand und macvlan gestartet (Anwenderbestätigung). Der portable ZIP-Export und -Import wurden praktisch getestet (Anwenderbestätigung). Ein vollständiger Original-Hammond-Import und umfassender Sicherheits- und Produktionstest sind weiterhin nicht bestätigt.
+
+## Neu in v1.3.0 – SSO und zentrale Einstellungen
+
+- Optionaler Login über authentik (OpenID Connect) neben der bisherigen lokalen Anmeldung. Explizite Zuordnung zu bestehenden Hammond-Konten; Rollen und Fahrzeugfreigaben bleiben erhalten.
+- **Einstellungen** vereint persönliche Vorgaben, Home Assistant, SSO und Backup & Umzug. Globale Vorgaben für neue Benutzer bleiben für Administratoren einklappbar erreichbar.
+- Über **?** in den Home-Assistant- und SSO-Karten stehen Schritt-für-Schritt-Anleitungen mit YAML und Fehlerbehebung bereit. Die SSO-Übersicht zeigt die tatsächliche Konto-ID und Anmelde-E-Mail; der Client Secret bleibt verborgen.
+- SSO-Sitzungen enden spätestens nach acht Stunden. Lokale Sitzungen und persönliche Home-Assistant-API-Schlüssel behalten ihr bisheriges Verhalten.
+- Vor dem Update /config, /assets und die Containerkonfiguration sichern. Bestehende Mounts und JWT_SECRET beibehalten.
+
+[authentik einrichten](docs/AUTHENTIK.md) · [Home Assistant REST](docs/HOME-ASSISTANT-REST.md) · [Release Notes v1.3.0](docs/releases/v1.3.0.md)
 
 ## Neu in v1.2.0 – Vue 3 und Vite
 
@@ -16,7 +26,7 @@ Hammond Modern ist ein unabhängiger Community-Fork von [akhilrex/hammond](https
 
 ## Neu in v1.1.11 – Home Assistant
 
-- Home Assistant: eigene read-only API für offene Wartungen mit persönlich widerrufbarem API-Schlüssel (nur Hash in der Datenbank). Neue Seite **Home Assistant** im Hammond-Menü für Schlüssel-Erstellung, Rotation und Widerruf.
+- Home Assistant: eigene read-only API für offene Wartungen mit persönlich widerrufbarem API-Schlüssel (nur Hash in der Datenbank). Abschnitt **Einstellungen → Home Assistant** (seit v1.3.0) für Schlüssel-Erstellung, Rotation und Widerruf.
 - **Empfohlen:** Native Home-Assistant-REST-Sensoren mit `secrets.yaml`, ohne Custom-Integration. Beispiel unter [`homeassistant/hammond_modern.yaml`](homeassistant/hammond_modern.yaml), Anleitung unter [`docs/HOME-ASSISTANT-REST.md`](docs/HOME-ASSISTANT-REST.md). Abfrage alle fünf Minuten.
 - **Optional/experimentell:** Home-Assistant-Custom-Integration mit dynamischen Sensoren pro Wartung; keine Schreibzugriffe.
 - Nur für die optionale Custom-Integration: manuell unter `/config/custom_components/hammond_modern` installieren und über Einstellungen → Geräte & Dienste einrichten. Kein offizieller Marketplace-Eintrag.
@@ -61,7 +71,7 @@ Die URL ist der vollständige Publish-Endpunkt inklusive Topic. Token bei authen
 - **Mehrfachanlage:** 1–4 Reifen mit gleichen Angaben pro Reifen gemeinsam anlegen. Montierte Reifen benötigen unterschiedliche freie Radpositionen; die Anlage ist transaktional. Jeder Reifen bleibt einzeln bearbeitbar.
 - **Neue Kacheln:** Heller/dunkler Modus mit besserem Textkontrast, prominente Fahrzeugzuordnung und Kennzeichen, zuletzt erfasster Kilometerstand aus Tankungen/Ausgaben (Originaleinheit), Kraftstoff, Baujahr, Hubraum, Historie sowie Reifenstatus und montierte Größen.
 - **Fahrer:** Durchsuchbare Liste der eigenen Fahrer mit Hinzufügen und Bearbeiten bei Bedarf, ohne ständig sichtbares Eingabeformular.
-- **Backup & Umzug:** ZIP-Backup sowie Original-Hammond- und Fuelly-Importe befinden sich jetzt an einem gemeinsamen Menüpunkt. Vollständiger ZIP-Restore bleibt Administratoren vorbehalten. Reifen sind in neuen ZIPs enthalten. Alte kompatible ZIPs ohne Reifentabelle werden akzeptiert, ersetzen aber alle vorhandenen Daten einschließlich der Reifen (danach leere Reifenliste).
+- **Backup & Umzug:** ZIP-Backup sowie Original-Hammond- und Fuelly-Importe befinden sich unter Einstellungen → Backup & Umzug (seit v1.3.0). Vollständiger ZIP-Restore bleibt Administratoren vorbehalten. Reifen sind in neuen ZIPs enthalten. Alte kompatible ZIPs ohne Reifentabelle werden akzeptiert, ersetzen aber alle vorhandenen Daten einschließlich der Reifen (danach leere Reifenliste).
 
 **Update-Hinweis:** Der Entwicklungsstand mit überarbeiteten Fahrzeug- und Reifenkacheln sowie Mehrfachanlage wurde praktisch getestet (Anwenderbestätigung). Vor dem Update externe Datensicherung erstellen. Bei einem Wechsel zurück zu 1.1.6 eine vor dem Upgrade gesicherte, kompatible Datenbank verwenden.
 
@@ -92,7 +102,7 @@ Die Verbrauchsberechnung benötigt mindestens zwei geeignete Volltankungen mit a
 ## Änderungen aus v1.1.5
 
 ### 1. Import von Original-Hammond
-- Neuer Assistent unter **Backup & Umzug → Hammond-Migration starten**.
+- Neuer Assistent unter **Einstellungen → Backup & Umzug → Hammond-Migration starten**.
 - Upload einer konsistenten **`hammond.db`-Sicherung** aus der ursprünglichen Hammond-Installation (max. 50 MB).
 - **Vorschau** mit Fahrzeugen, Tankungen und Ausgaben, bevor irgendetwas importiert wird.
 - **Automatische Gruppierung identischer Fahrzeugdatensätze**, z. B. mehrfach gespeicherte Fahrzeuge mit gleichem Namen, Kennzeichen, Hersteller und Modell. Zugehörige Tankungen und Ausgaben bleiben erhalten.
@@ -129,6 +139,7 @@ Eine automatische Wartungsbenachrichtigung ist derzeit nicht enthalten.
 | --- | --- |
 | [`stable/hammond-modern`](https://github.com/Skoun181/hammond-modern/tree/stable/hammond-modern) | Standardbranch für aktuelle Stable-Installationen |
 | [`develop/hammond-modern-next`](https://github.com/Skoun181/hammond-modern/tree/develop/hammond-modern-next) | Weiterentwicklung; Änderungen zunächst hier testen |
+| `v1.3.0` | Optionales authentik-SSO, zentrale Einstellungen und integrierte Hilfe (Veröffentlichung über Release-Pipeline) |
 | [`v1.2.0`](https://github.com/Skoun181/hammond-modern/releases/tag/v1.2.0) | Vue 3, Vite und serverseitige Zugriffskontrolle |
 | [`v1.1.11`](https://github.com/Skoun181/hammond-modern/releases/tag/v1.1.11) | Home-Assistant-Wartungs-API, read-only API-Key und native REST-Anbindung | 
 | [`v1.1.10`](https://github.com/Skoun181/hammond-modern/releases/tag/v1.1.10) | Stable-Release mit erweiterter Finanzierung und transparenter Restschuldübersicht |
@@ -162,7 +173,7 @@ Datei `compose.yaml` erstellen:
 ```yaml
 services:
   hammond-modern:
-    image: skoun181/hammond-modern:1.2.0
+    image: skoun181/hammond-modern:1.3.0
     container_name: hammond-modern
     restart: unless-stopped
     ports:
@@ -194,7 +205,7 @@ cd hammond-modern
 # Nur bei einer Neuinstallation ausführen:
 (umask 077; printf 'JWT_SECRET=%s\n' "$(openssl rand -hex 32)" > .env)
 printf 'TZ=Europe/Berlin\n' >> .env
-docker pull skoun181/hammond-modern:1.2.0
+docker pull skoun181/hammond-modern:1.3.0
 docker run -d \
   --name hammond-modern \
   --restart unless-stopped \
@@ -202,7 +213,7 @@ docker run -d \
   -p 3006:3000 \
   -v "$PWD/data/config:/config" \
   -v "$PWD/data/assets:/assets" \
-  skoun181/hammond-modern:1.2.0
+  skoun181/hammond-modern:1.3.0
 ```
 
 Browser: `http://SERVER-IP:3006`. Docker Pull allein startet keinen Container.
@@ -213,7 +224,7 @@ Browser: `http://SERVER-IP:3006`. Docker Pull allein startet keinen Container.
 git clone --branch stable/hammond-modern https://github.com/Skoun181/hammond-modern.git
 cd hammond-modern
 # Optional: festen Release-Stand verwenden
-git checkout v1.2.0
+git checkout v1.3.0
 mkdir -p data/config data/assets
 # Nur bei einer Neuinstallation ausführen:
 (umask 077; printf 'JWT_SECRET=%s\n' "$(openssl rand -hex 32)" > .env)
@@ -271,6 +282,23 @@ Für Updates das Develop-Image erneut pullen und den Testcontainer neu erstellen
 
 Optional in `.env` ergänzen: `TANKERKOENIG_API_KEY=DEIN_EIGENER_API_KEY`. Secrets niemals veröffentlichen. Die Verzeichnisse und die .env-Datei sichern.
 
+### Optional: authentik-SSO
+
+Die lokale Anmeldung ist weiterhin möglich. Für SSO ist eine vertrauenswürdige HTTPS-Adresse erforderlich. In **Einstellungen → SSO / authentik** stehen Status, Kontodaten und die Hilfe zur Verfügung. Die Einrichtung erfolgt über den Docker-Stack; der Secret wird separat gespeichert.
+
+```yaml
+environment:
+  SESSION_COOKIE_SECURE: "1"
+  HAMMOND_OIDC_ISSUER: "https://AUTHENTIK-DOMAIN/application/o/hammond/"
+  HAMMOND_OIDC_CLIENT_ID: "hammond"
+  HAMMOND_OIDC_CLIENT_SECRET: "${HAMMOND_OIDC_CLIENT_SECRET}"
+  HAMMOND_OIDC_REDIRECT_URI: "https://HAMMOND-DOMAIN/api/auth/oidc/callback"
+  HAMMOND_OIDC_GROUP: "hammond-users"
+  HAMMOND_OIDC_SUBJECT_MAP: '{"AUTHENTIK-SUBJECT":"HAMMOND-USER-ID"}'
+```
+
+Links muss das tatsächliche authentik-Subject stehen (UUID empfohlen), rechts die unter SSO angezeigte lokale Hammond-ID. Die lokale Anmelde-E-Mail ist nicht der Anzeigename; sie ist als ID nur dann zu verwenden, wenn Hammond sie tatsächlich als ID anzeigt. Provider, RSA Signing Key, Claims, Gruppenbindung und genaue Schritte: [authentik-Anleitung](docs/AUTHENTIK.md). Separate Provider und Datenverzeichnisse für Stable und Develop verwenden.
+
 ### Host-Port ändern
 
 Das Format lautet `HOSTPORT:CONTAINERPORT`. Intern bleibt Hammond auf **3000**. Beispiel: Host-Port 8085.
@@ -298,13 +326,13 @@ Vor Updates den Container stoppen und die persistenten Verzeichnisse sowie .env 
 - Docker Run: neues Image pullen, alten Container stoppen und entfernen, vollständigen Run-Befehl mit neuem Tag und unveränderten Bind Mounts erneut ausführen.
 - Git-Build: `git fetch origin --tags`, gewünschten Release-Tag auschecken oder `git switch stable/hammond-modern` und `git pull --ff-only origin stable/hammond-modern`; dann `docker compose -f compose.test.yml up -d --build`.
 
-Der feste Tag `1.2.0` ist für reproduzierbare Installationen empfohlen. `latest` aktualisiert laufende Container nicht automatisch. Stable und Develop nicht gegen dieselben Datenverzeichnisse betreiben.
+Der feste Tag `1.3.0` ist für reproduzierbare Installationen empfohlen. `latest` aktualisiert laufende Container nicht automatisch. Stable und Develop nicht gegen dieselben Datenverzeichnisse betreiben.
 
 ## Backup, Wiederherstellung und Serverumzug
 
 > **Ab Stable v1.1.6 verfügbar.** Export und ZIP-Import wurden praktisch getestet. Vor einem produktiven Umzug immer extern sichern.
 
-Unter **Backup & Umzug** können Administratoren jetzt eine **portable ZIP-Sicherung**
+Unter **Einstellungen → Backup & Umzug** können Administratoren jetzt eine **portable ZIP-Sicherung**
 erstellen, das ZIP auf einer frischen Installation prüfen und alle bisherigen
 Anwendungsdaten wiederherstellen.
 
@@ -327,7 +355,7 @@ Anwendungsdaten wiederherstellen.
 ### Frische Installation mit benannten Volumes (optional)
 
 ```bash
-git clone --branch v1.2.0 https://github.com/Skoun181/hammond-modern.git
+git clone --branch v1.3.0 https://github.com/Skoun181/hammond-modern.git
 cd hammond-modern
 (umask 077; printf 'JWT_SECRET=%s\n' "$(openssl rand -hex 32)" > .env)
 docker compose up -d --build
@@ -341,8 +369,8 @@ Die neue `docker-compose.yml` verwendet benannte Volumes
 
 ### Umzug in fünf Schritten
 
-1. Als Admin auf dem alten Server **Backup & Umzug → Backup herunterladen (.zip)** wählen und extern sichern.
-2. Auf dem neuen Server v1.2.0 installieren und einen Admin mit derselben E-Mail-Adresse wie im Backup anlegen. Neues Passwort und JWT_SECRET sind möglich.
+1. Als Admin auf dem alten Server **Einstellungen → Backup & Umzug → Backup herunterladen (.zip)** wählen und extern sichern.
+2. Auf dem neuen Server v1.3.0 installieren und einen Admin mit derselben E-Mail-Adresse wie im Backup anlegen. Neues Passwort und JWT_SECRET sind möglich.
 3. ZIP auswählen und **Backup prüfen**. Maximal 512 MiB ZIP und 1 GiB entpackte Daten.
 4. Warnung bestätigen, Checkbox setzen und `ERSETZEN` eingeben. **Daten endgültig wiederherstellen** startet den Import mit Sicherheitsbackup.
 5. Mit Ziel-Admin-Passwort neu anmelden, weitere Benutzerpasswörter setzen und Fahrzeuge, Tankungen, Wartungen und Rechnungen prüfen. Alten Server erst danach abschalten.
@@ -356,7 +384,7 @@ Serverumzug, Datensicherheit und Offline-Volume-Backups](docs/BACKUP-RESTORE-SER
 
 1. **Original-Hammond stoppen** oder eine konsistente SQLite-Online-Sicherung anlegen. Bei laufendem Betrieb können ungeschriebene Daten in `hammond.db-wal` liegen.
 2. Die ursprüngliche `hammond.db` auf deinen Computer kopieren.
-3. In Hammond Modern **Backup & Umzug → Hammond-Migration starten** öffnen.
+3. In Hammond Modern **Einstellungen → Backup & Umzug → Hammond-Migration starten** öffnen.
 4. Die Datenbank über **„Datenbank auswählen“** hochladen und **„Sicherung prüfen“** klicken.
 5. Die **Vorschau** prüfen. Identische Quellfahrzeuge werden zusammengefasst; die angezeigten Tankungen und Ausgaben prüfen.
 6. Nur die gewünschten Fahrzeuge **per Checkbox** auswählen.
@@ -422,7 +450,3 @@ Für den Fernzugriff **HTTPS über Reverse Proxy oder VPN** verwenden und den HT
 Hammond Modern basiert auf [akhilrex/hammond](https://github.com/akhilrex/hammond) von Akhil Gupta. Vielen Dank an den ursprünglichen Autor und die bisherigen Mitwirkenden. Das Repository steht unter **[AGPL-3.0](LICENSE)**; ursprüngliche Lizenz- und Copyright-Hinweise bleiben erhalten.
 
 [Repository](https://github.com/Skoun181/hammond-modern) · [Issues](https://github.com/Skoun181/hammond-modern/issues) · [Releases](https://github.com/Skoun181/hammond-modern/releases)
-
-### Develop: integrierte Einstellungen und optionales SSO
-
-Home Assistant, Backup & Umzug und globale Vorgaben für neue Benutzer sind unter Einstellungen zusammengefasst. Separate alte Links leiten weiter. Die Home-Assistant- und SSO-Karten besitzen integrierte Schritt-für-Schritt-Hilfen. [authentik einrichten](docs/AUTHENTIK.md) · [Home Assistant REST](docs/HOME-ASSISTANT-REST.md). Lokaler Login und die persönlichen API-Schlüssel bleiben verfügbar.

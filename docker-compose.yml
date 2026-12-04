@@ -1,11 +1,11 @@
-# Hammond Modern v1.2.0 local build with portable export/restore.
+# Hammond Modern v1.3.0 local build with portable export/restore.
 # This creates Docker-managed named volumes (not bind mounts).
 # For fresh installations; keep existing data mounts when upgrading.
 # Requires a local clone and a .env containing JWT_SECRET.
 services:
   hammond-modern:
     build: .
-    image: hammond-modern:1.2.0
+    image: hammond-modern:1.3.0
     container_name: hammond-modern
     restart: unless-stopped
     ports:
@@ -14,6 +14,12 @@ services:
       TZ: ${TZ:-Europe/Berlin}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET fehlt}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-0}
+      HAMMOND_OIDC_ISSUER: ${HAMMOND_OIDC_ISSUER:-}
+      HAMMOND_OIDC_CLIENT_ID: ${HAMMOND_OIDC_CLIENT_ID:-}
+      HAMMOND_OIDC_CLIENT_SECRET: ${HAMMOND_OIDC_CLIENT_SECRET:-}
+      HAMMOND_OIDC_REDIRECT_URI: ${HAMMOND_OIDC_REDIRECT_URI:-}
+      HAMMOND_OIDC_GROUP: ${HAMMOND_OIDC_GROUP:-hammond-users}
+      HAMMOND_OIDC_SUBJECT_MAP: ${HAMMOND_OIDC_SUBJECT_MAP:-}
       TANKERKOENIG_API_KEY: ${TANKERKOENIG_API_KEY:-}
     volumes:
       - hammond_config:/config

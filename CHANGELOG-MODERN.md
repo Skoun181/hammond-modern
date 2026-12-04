@@ -1,5 +1,13 @@
 # Hammond Modern – Änderungsverlauf
 
+## v1.3.0 – authentik und zentrale Einstellungen (4. Dezember 2026)
+
+- Optionales OIDC-SSO mit authentik, PKCE, State, Nonce und RS256-Prüfung; explizite Zuordnung zu bestehenden Konten statt automatischer Rollenübernahme.
+- Home Assistant und Backup & Umzug in Einstellungen verschoben; separate Systemeinstellungen durch einklappbare globale Vorgaben ersetzt, alte URLs leiten weiter.
+- Integrierte Hilfe für Home Assistant und SSO mit YAML, Fehlerdiagnose und automatisch angezeigter eigener Konto-ID und E-Mail.
+- SSO-Sitzungsgrenze von acht Stunden, unveränderte lokale Login- und HA-API-Funktionen; bestehende Sitzungsdatenbank wird erweitert.
+- Develop-CI, Docker-Build und Browser-Tests erfolgreich vor der Stable-Übernahme.
+
 ## v1.2.0 – Vue 3 und Vite (25. November 2026)
 
 - Vue 3, Buefy 3, Vue Router 4, Vuex 4 und Chart.js 4. Vite übernimmt Entwicklung und Build, Vitest die Frontend-Tests.

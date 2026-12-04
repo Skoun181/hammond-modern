@@ -3,7 +3,7 @@ import Layout from '@layouts/main.vue'
 import axios from 'axios'
 
 const packageYaml = "# Hammond Modern – Home Assistant REST package (Develop)\n# Einmalig in configuration.yaml aktivieren:\n# homeassistant:\n#   packages: !include_dir_named packages\n#\n# Diese Datei als /homeassistant/packages/hammond_modern.yaml ablegen.\n# In /homeassistant/secrets.yaml:\n# hammond_modern_authorization: \"Bearer hmha_DEIN_SCHLUESSEL\"\n#\n# Der Schlüssel wird in Hammond Modern unter Einstellungen → Home Assistant erstellt.\nrest:\n  - resource: \"https://HAMMOND-DOMAIN/api/integrations/homeassistant/maintenance\"\n    method: GET\n    scan_interval: 300\n    timeout: 20\n    headers:\n      Authorization: !secret hammond_modern_authorization\n      Accept: \"application/json\"\n    sensor:\n      - name: \"Hammond Modern Wartungen\"\n        unique_id: hammond_modern_maintenance_rest\n        icon: mdi:car-wrench\n        value_template: \"{{ value_json.summary.total | int(0) }}\"\n        unit_of_measurement: \"Wartungen\"\n        json_attributes:\n          - summary\n          - tasks\n\ntemplate:\n  - sensor:\n      - name: \"Hammond Modern Überfällig\"\n        unique_id: hammond_modern_maintenance_overdue\n        icon: mdi:alert-circle\n        unit_of_measurement: \"Wartungen\"\n        availability: \"{{ has_value('sensor.hammond_modern_wartungen') }}\"\n        state: \"{{ state_attr('sensor.hammond_modern_wartungen', 'summary').get('overdue', 0) | int(0) if state_attr('sensor.hammond_modern_wartungen', 'summary') is mapping else 0 }}\"\n      - name: \"Hammond Modern Heute fällig\"\n        unique_id: hammond_modern_maintenance_due\n        icon: mdi:calendar-alert\n        unit_of_measurement: \"Wartungen\"\n        availability: \"{{ has_value('sensor.hammond_modern_wartungen') }}\"\n        state: \"{{ state_attr('sensor.hammond_modern_wartungen', 'summary').get('due', 0) | int(0) if state_attr('sensor.hammond_modern_wartungen', 'summary') is mapping else 0 }}\"\n      - name: \"Hammond Modern Bald fällig\"\n        unique_id: hammond_modern_maintenance_soon\n        icon: mdi:calendar-clock\n        unit_of_measurement: \"Wartungen\"\n        availability: \"{{ has_value('sensor.hammond_modern_wartungen') }}\"\n        state: \"{{ state_attr('sensor.hammond_modern_wartungen', 'summary').get('soon', 0) | int(0) if state_attr('sensor.hammond_modern_wartungen', 'summary') is mapping else 0 }}\"\n      - name: \"Hammond Modern Geplant\"\n        unique_id: hammond_modern_maintenance_planned\n        icon: mdi:calendar-check\n        unit_of_measurement: \"Wartungen\"\n        availability: \"{{ has_value('sensor.hammond_modern_wartungen') }}\"\n        state: \"{{ state_attr('sensor.hammond_modern_wartungen', 'summary').get('planned', 0) | int(0) if state_attr('sensor.hammond_modern_wartungen', 'summary') is mapping else 0 }}\"\n      - name: \"Hammond Modern Nächste Wartung\"\n        unique_id: hammond_modern_next_maintenance\n        icon: mdi:wrench-clock\n        availability: \"{{ has_value('sensor.hammond_modern_wartungen') }}\"\n        state: >-\n          {% set tasks = state_attr('sensor.hammond_modern_wartungen', 'tasks') %}\n          {{ tasks[0].title if tasks is sequence and tasks is not string and tasks | length > 0 else 'Keine offene Wartung' }}\n        attributes:\n          fahrzeug: >-\n            {% set tasks = state_attr('sensor.hammond_modern_wartungen', 'tasks') %}\n            {{ tasks[0].vehicle_name if tasks is sequence and tasks is not string and tasks | length > 0 else none }}\n          faellig_am: >-\n            {% set tasks = state_attr('sensor.hammond_modern_wartungen', 'tasks') %}\n            {{ tasks[0].due_date if tasks is sequence and tasks is not string and tasks | length > 0 else none }}\n          status: >-\n            {% set tasks = state_attr('sensor.hammond_modern_wartungen', 'tasks') %}\n            {{ tasks[0].severity if tasks is sequence and tasks is not string and tasks | length > 0 else none }}\n"
-const ssoYaml = "environment:\n  SESSION_COOKIE_SECURE: \"1\"\n  HAMMOND_OIDC_ISSUER: \"https://AUTHENTIK-DOMAIN/application/o/hammond-develop/\"\n  HAMMOND_OIDC_CLIENT_ID: \"hammond-develop\"\n  HAMMOND_OIDC_CLIENT_SECRET: \"${HAMMOND_OIDC_CLIENT_SECRET}\"\n  HAMMOND_OIDC_REDIRECT_URI: \"https://HAMMOND-DOMAIN/api/auth/oidc/callback\"\n  HAMMOND_OIDC_GROUP: \"hammond-users\"\n  HAMMOND_OIDC_SUBJECT_MAP: '{\"AUTHENTIK-USER-UUID\":\"HAMMOND-USER-ID\"}'"
+const ssoYaml = "environment:\n  SESSION_COOKIE_SECURE: \"1\"\n  HAMMOND_OIDC_ISSUER: \"https://AUTHENTIK-DOMAIN/application/o/hammond/\"\n  HAMMOND_OIDC_CLIENT_ID: \"hammond\"\n  HAMMOND_OIDC_CLIENT_SECRET: \"${HAMMOND_OIDC_CLIENT_SECRET}\"\n  HAMMOND_OIDC_REDIRECT_URI: \"https://HAMMOND-DOMAIN/api/auth/oidc/callback\"\n  HAMMOND_OIDC_GROUP: \"hammond-users\"\n  HAMMOND_OIDC_SUBJECT_MAP: '{\"AUTHENTIK-USER-UUID\":\"HAMMOND-USER-ID\"}'"
 export default {
   components: { Layout },
   props: { topic: { type: String, required: true } },
@@ -58,10 +58,10 @@ export default {
             <thead><tr><th>Einstellung</th><th>Beispiel / Sollwert</th></tr></thead>
             <tbody>
               <tr><td>Application Name</td><td>Hammond Modern</td></tr>
-              <tr><td>Slug</td><td><code>hammond-develop</code></td></tr>
+              <tr><td>Slug</td><td><code>hammond</code></td></tr>
               <tr><td>Provider Name</td><td>Hammond-OIDC</td></tr>
               <tr><td>Client Type</td><td>Confidential</td></tr>
-              <tr><td>Client ID</td><td><code>hammond-develop</code></td></tr>
+              <tr><td>Client ID</td><td><code>hammond</code></td></tr>
               <tr><td>Client Secret</td><td>Generierten Wert sicher aufbewahren</td></tr>
               <tr><td>Authorization Flow</td><td>Implicit consent oder gewünschter Consent-Flow</td></tr>
               <tr><td>Signing Key</td><td>Gültiges RSA-Zertifikat (RS256), z. B. authentik Self-signed Certificate</td></tr>
@@ -121,7 +121,7 @@ export default {
         </ol>
         <pre>{{ ssoYaml }}</pre>
         <p>Den echten Client Secret separat in den Stack-Variablen hinterlegen. Niemals Secrets in Git oder Screenshots veröffentlichen.</p>
-        <p>Issuer exakt aus dem OpenID-Discovery-Dokument übernehmen: <code>https://AUTHENTIK-DOMAIN/application/o/hammond-develop/.well-known/openid-configuration</code>. Vergleiche den dort enthaltenen Wert <code>issuer</code> inklusive abschließendem Schrägstrich.</p>
+        <p>Issuer exakt aus dem OpenID-Discovery-Dokument übernehmen: <code>https://AUTHENTIK-DOMAIN/application/o/hammond/.well-known/openid-configuration</code>. Vergleiche den dort enthaltenen Wert <code>issuer</code> inklusive abschließendem Schrägstrich.</p>
         <p>Stack speichern und neu deployen. Bei unvollständiger Konfiguration bleibt der lokale Login verfügbar.</p>
       </section>
       <section class="box hm-guide">
@@ -145,7 +145,7 @@ export default {
           <dt>authentik nicht erreichbar</dt><dd>Die lokale Anmeldung verwenden. Zum Abschalten von SSO die OIDC-Variablen entfernen und den Stack neu deployen.</dd>
         </dl>
         <p>Container-Logs verwenden feste Fehlerkategorien. Zugangsdaten, Tokens und Callback-URLs nicht veröffentlichen.</p>
-        <p><a href="https://github.com/Skoun181/hammond-modern/blob/develop/hammond-modern-next/docs/AUTHENTIK.md" target="_blank" rel="noopener noreferrer">Ausführliche Projektdokumentation</a></p>
+        <p><a href="https://github.com/Skoun181/hammond-modern/blob/stable/hammond-modern/docs/AUTHENTIK.md" target="_blank" rel="noopener noreferrer">Ausführliche Projektdokumentation</a></p>
       </section>
     </template>
     <template v-else>
@@ -168,7 +168,7 @@ export default {
         <p>Im Dashboard eine Entitäten-Karte mit den gewünschten Sensoren erstellen. Die Abfrage erfolgt alle fünf Minuten. Bei Wechsel von der optionalen Custom-Integration alte doppelte Sensoren entfernen; vorhandene funktionierende Installationen müssen nicht umgestellt werden.</p>
         <h2 class="title is-5">5. Fehlerbehebung</h2>
         <dl><dt>HTTP 401</dt><dd>Persönlichen API-Schlüssel, Bearer-Präfix und Widerruf prüfen.</dd><dt>Timeout / nicht verfügbar</dt><dd>HA-seitige DNS-Auflösung, Firewall, Port und Zertifikat prüfen.</dd><dt>0 Wartungen</dt><dd>Offene Wartungen und Fahrzeugfreigaben des Schlüsselinhabers prüfen.</dd><dt>Sensor doppelt / _2</dt><dd>Alte Entitäten entfernen oder Template-Entity-IDs anpassen.</dd></dl>
-        <p>Die API bleibt lesend und unabhängig von Browser-SSO. Weitere Details: <a href="https://github.com/Skoun181/hammond-modern/blob/develop/hammond-modern-next/docs/HOME-ASSISTANT-REST.md" target="_blank" rel="noopener noreferrer">REST-Dokumentation</a> · <a href="https://github.com/Skoun181/hammond-modern/blob/develop/hammond-modern-next/docs/HOME-ASSISTANT.md" target="_blank" rel="noopener noreferrer">optionale Custom-Integration</a>.</p>
+        <p>Die API bleibt lesend und unabhängig von Browser-SSO. Weitere Details: <a href="https://github.com/Skoun181/hammond-modern/blob/stable/hammond-modern/docs/HOME-ASSISTANT-REST.md" target="_blank" rel="noopener noreferrer">REST-Dokumentation</a> · <a href="https://github.com/Skoun181/hammond-modern/blob/stable/hammond-modern/docs/HOME-ASSISTANT.md" target="_blank" rel="noopener noreferrer">optionale Custom-Integration</a>.</p>
       </section>
     </template>
     <router-link class="button" :to="{ name: 'settings', hash: topic === 'sso' ? '#sso' : '#home-assistant' }">Zurück zu Settings</router-link>

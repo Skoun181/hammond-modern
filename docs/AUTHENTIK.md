@@ -24,9 +24,9 @@ Unter Applications → Applications → Create with provider eine Anwendung und 
 | Einstellung | Wert (Beispiel) |
 | --- | --- |
 | Application Name | Hammond Modern |
-| Slug | hammond-develop |
+| Slug | hammond |
 | Client Type | Confidential |
-| Client ID | hammond-develop |
+| Client ID | hammond |
 | Client Secret | Generierten Wert sicher aufbewahren |
 | Authorization Flow | Implicit consent oder gewünschter Consent-Flow |
 | Signing Key | RSA-Zertifikat (RS256) |
@@ -59,8 +59,8 @@ Im bestehenden Service unter environment ergänzen (vorhandene Volumes und Ports
 ```yaml
 environment:
   SESSION_COOKIE_SECURE: "1"
-  HAMMOND_OIDC_ISSUER: "https://AUTHENTIK-DOMAIN/application/o/hammond-develop/"
-  HAMMOND_OIDC_CLIENT_ID: "hammond-develop"
+  HAMMOND_OIDC_ISSUER: "https://AUTHENTIK-DOMAIN/application/o/hammond/"
+  HAMMOND_OIDC_CLIENT_ID: "hammond"
   HAMMOND_OIDC_CLIENT_SECRET: "${HAMMOND_OIDC_CLIENT_SECRET}"
   HAMMOND_OIDC_REDIRECT_URI: "https://HAMMOND-DOMAIN/api/auth/oidc/callback"
   HAMMOND_OIDC_GROUP: "hammond-users"

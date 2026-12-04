@@ -4,7 +4,7 @@ Hammond Modern stellt bereits den **schreibgeschützten** Endpunkt
 `GET /api/integrations/homeassistant/maintenance` bereit. Die Authentifizierung
 erfolgt mit einem separaten `hmha_`-API-Schlüssel, **nicht** mit `JWT_SECRET`.
 
-In Develop findest du die API-Schlüssel und eine integrierte Anleitung über **?** unter Einstellungen → Home Assistant.
+Ab v1.3.0 findest du die API-Schlüssel und eine integrierte Anleitung über **?** unter Einstellungen → Home Assistant.
 
 ## Einmalige Einrichtung
 
