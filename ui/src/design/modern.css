@@ -380,3 +380,17 @@ body { font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
  .hm-main .hm-import-vehicle-option { flex-wrap:wrap; align-items:flex-start; }
  .hm-main .hm-import-vehicle-status { flex:1 1 100%; text-align:left; margin-left:32px; }
 }
+/* Integrated settings cards and help pages; use the existing light/dark theme. */
+.hm-settings-panel { min-width: 0; overflow-wrap: anywhere; scroll-margin-top: 20px; }
+.hm-settings-panel p { margin-bottom: .8rem; }
+.hm-integration-settings > .column > .box { height: 100%; }
+.hm-settings-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:1rem; }
+.hm-settings-heading .title { margin:0; }
+.hm-help-link { display:inline-grid; place-items:center; flex:none; width:36px; height:36px; border:1px solid var(--hm-border); background:var(--hm-input); color:var(--hm-text); border-radius:50%; font-weight:800; font-size:1.15rem; }
+.hm-help-link:hover { border-color:var(--hm-accent); color:var(--hm-accent); }
+.hm-help-link:focus-visible { outline:2px solid var(--hm-accent); outline-offset:3px; }
+.hm-guide p { margin: .6rem 0 1rem; overflow-wrap:anywhere; }
+.hm-guide .title:not(:first-child) { margin-top:1.5rem; }
+.hm-guide pre { white-space:pre; overflow:auto; max-width:100%; background:var(--hm-input); color:var(--hm-text); border:1px solid var(--hm-border); border-radius:10px; padding:1rem; margin:.8rem 0; font-size:.82rem; }
+.hm-guide dt { font-weight:700; margin-top:.8rem; }
+.hm-guide dd { margin: .3rem 0 1rem; color:var(--hm-muted); }

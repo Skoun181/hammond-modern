@@ -4,9 +4,11 @@ Hammond Modern stellt bereits den **schreibgeschützten** Endpunkt
 `GET /api/integrations/homeassistant/maintenance` bereit. Die Authentifizierung
 erfolgt mit einem separaten `hmha_`-API-Schlüssel, **nicht** mit `JWT_SECRET`.
 
+In Develop findest du die API-Schlüssel und eine integrierte Anleitung über **?** unter Einstellungen → Home Assistant.
+
 ## Einmalige Einrichtung
 
-1. In Hammond Modern (Develop) anmelden, links **Home Assistant** öffnen,
+1. In Hammond Modern (Develop) anmelden, **Einstellungen → Home Assistant** öffnen,
    **Schlüssel erstellen** und den nur einmal angezeigten Schlüssel kopieren.
 2. Die Datei [hammond_modern.yaml](../homeassistant/hammond_modern.yaml) nach
    `/homeassistant/packages/hammond_modern.yaml` kopieren.

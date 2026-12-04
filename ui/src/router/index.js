@@ -10,6 +10,8 @@ const router = createRouter({
   scrollBehavior(to, from, savedPosition) {
     if (savedPosition) {
       return savedPosition
+    } else if (['#home-assistant', '#sso', '#backup', '#site-defaults'].includes(to.hash)) {
+      return { el: to.hash, top: 16 }
     } else {
       return { left: 0, top: 0 }
     }

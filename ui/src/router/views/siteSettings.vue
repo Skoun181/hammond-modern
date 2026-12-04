@@ -1,13 +1,8 @@
 <script>
-import Layout from '@layouts/main.vue'
 import { mapState } from 'vuex'
 import store from '@state/store'
 
 export default {
-  components: { Layout },
-  page: {
-    title: 'Site Settings',
-  },
   props: {
     user: {
       type: Object,
@@ -59,18 +54,10 @@ export default {
 </script>
 
 <template>
-  <Layout>
-    <div class="">
-      <div class="columns">
-        <div class="column">
-          <h1 class="title">Site Settings</h1>
-          <h1 class="subtitle">
-            Update site level settings. These will be used as default values for new users.
-          </h1>
-        </div>
-      </div>
-    </div>
-    <br />
+  <section class="box hm-settings-panel" id="site-defaults">
+    <details>
+      <summary class="has-text-weight-semibold">Standards für neue Benutzer</summary>
+      <p class="help">Globale Vorgaben für neu angelegte Konten. Persönliche Einstellungen oben bleiben davon unabhängig.</p>
     <form class="" @submit.prevent="saveSettings">
       <b-field label="Currency">
         <b-select v-model="settingsModel.currency" placeholder="Currency" required expanded>
@@ -91,5 +78,6 @@ export default {
         <b-button tag="input" native-type="submit" :disabled="tryingToSave" type="is-primary" value="Save" expanded> </b-button>
       </b-field>
     </form>
-  </Layout>
+    </details>
+  </section>
 </template>

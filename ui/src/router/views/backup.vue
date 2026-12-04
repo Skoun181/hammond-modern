@@ -1,13 +1,10 @@
 <script>
 import { authenticatedFetch } from '@state/modules/auth'
-import Layout from '@layouts/main.vue'
 import store from '@state/store'
 
 const MAX_BACKUP_SIZE = 512 * 1024 * 1024
 
 export default {
-  page: { title: 'Backup & Serverumzug' },
-  components: { Layout },
   data() {
     return {
       file: null, preview: null, result: null,
@@ -112,14 +109,9 @@ export default {
 </script>
 
 <template>
-  <Layout>
-    <div class="hm-page-heading">
-      <div>
-        <p class="hm-eyebrow">BACKUP & UMZUG</p>
-        <h1 class="title hm-page-title">Daten sichern & wiederherstellen</h1>
-        <p class="hm-page-description">Übertrage Hammond Modern samt Fahrzeugen, Tankungen, Rechnungen und Einstellungen auf eine andere Installation.</p>
-      </div>
-    </div>
+  <section id="backup" class="hm-settings-panel">
+    <div class="hm-settings-heading"><h2 class="title is-5">Backup &amp; Umzug</h2></div>
+    <p class="hm-page-description">Übertrage Hammond Modern samt Fahrzeugen, Tankungen, Rechnungen und Einstellungen auf eine andere Installation.</p>
 
     <b-notification v-if="error" type="is-danger" :closable="true" @close="error = ''">{{ error }}</b-notification>
     <b-notification v-if="success" type="is-success" :closable="true" @close="success = ''">{{ success }}</b-notification>
@@ -207,5 +199,5 @@ export default {
         </div>
       </div>
     </div>
-  </Layout>
+  </section>
 </template>

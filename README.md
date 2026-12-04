@@ -422,3 +422,7 @@ Für den Fernzugriff **HTTPS über Reverse Proxy oder VPN** verwenden und den HT
 Hammond Modern basiert auf [akhilrex/hammond](https://github.com/akhilrex/hammond) von Akhil Gupta. Vielen Dank an den ursprünglichen Autor und die bisherigen Mitwirkenden. Das Repository steht unter **[AGPL-3.0](LICENSE)**; ursprüngliche Lizenz- und Copyright-Hinweise bleiben erhalten.
 
 [Repository](https://github.com/Skoun181/hammond-modern) · [Issues](https://github.com/Skoun181/hammond-modern/issues) · [Releases](https://github.com/Skoun181/hammond-modern/releases)
+
+### Develop: integrierte Einstellungen und optionales SSO
+
+Home Assistant, Backup & Umzug und globale Vorgaben für neue Benutzer sind unter Einstellungen zusammengefasst. Separate alte Links leiten weiter. Die Home-Assistant- und SSO-Karten besitzen integrierte Schritt-für-Schritt-Hilfen. [authentik einrichten](docs/AUTHENTIK.md) · [Home Assistant REST](docs/HOME-ASSISTANT-REST.md). Lokaler Login und die persönlichen API-Schlüssel bleiben verfügbar.

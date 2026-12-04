@@ -19,6 +19,8 @@ import (
 
 const AccessLifetime = 15 * time.Minute
 const RefreshLifetime = 20 * 24 * time.Hour
+// A federated session cannot be extended beyond its original deadline by refresh.
+const FederatedLifetime = 8 * time.Hour
 
 var sessionDB *sql.DB
 
@@ -49,8 +51,18 @@ func OpenSessions(config string) error {
 	}
 	_, err = conn.Exec(`CREATE TABLE IF NOT EXISTS sessions (
 		access TEXT PRIMARY KEY, refresh TEXT NOT NULL UNIQUE, user_id TEXT NOT NULL,
-		password_binding TEXT NOT NULL, access_until INTEGER NOT NULL, refresh_until INTEGER NOT NULL
+		password_binding TEXT NOT NULL, access_until INTEGER NOT NULL, refresh_until INTEGER NOT NULL,
+		federated_until INTEGER NOT NULL DEFAULT 0
 	)`)
+	if err != nil {
+		conn.Close()
+		return err
+	}
+	// Existing installations retain all local sessions.
+	var columnCount int
+	if err = conn.QueryRow("SELECT count(*) FROM pragma_table_info('sessions') WHERE name = 'federated_until'").Scan(&columnCount); err == nil && columnCount == 0 {
+		_, err = conn.Exec("ALTER TABLE sessions ADD COLUMN federated_until INTEGER NOT NULL DEFAULT 0")
+	}
 	if err != nil {
 		conn.Close()
 		return err
@@ -74,6 +86,10 @@ func sessionSecret() (string, error) {
 }
 
 func insertSession(tx *sql.Tx, user *db.User) (SessionTokens, error) {
+	return insertSessionUntil(tx, user, 0)
+}
+
+func insertSessionUntil(tx *sql.Tx, user *db.User, federatedUntil int64) (SessionTokens, error) {
 	access, err := sessionSecret()
 	if err != nil {
 		return SessionTokens{}, err
@@ -86,19 +102,42 @@ func insertSession(tx *sql.Tx, user *db.User) (SessionTokens, error) {
 	if _, err = tx.Exec("DELETE FROM sessions WHERE refresh_until <= ?", now.Unix()); err != nil {
 		return SessionTokens{}, err
 	}
-	_, err = tx.Exec("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?)",
+	accessUntil, refreshUntil := now.Add(AccessLifetime).Unix(), now.Add(RefreshLifetime).Unix()
+	if federatedUntil != 0 {
+		if federatedUntil <= now.Unix() {
+			return SessionTokens{}, errors.New("federated session expired")
+		}
+		if accessUntil > federatedUntil {
+			accessUntil = federatedUntil
+		}
+		if refreshUntil > federatedUntil {
+			refreshUntil = federatedUntil
+		}
+	}
+	_, err = tx.Exec("INSERT INTO sessions (access, refresh, user_id, password_binding, access_until, refresh_until, federated_until) VALUES (?, ?, ?, ?, ?, ?, ?)",
 		sessionDigest(access), sessionDigest(refresh), user.ID, sessionDigest(user.Password),
-		now.Add(AccessLifetime).Unix(), now.Add(RefreshLifetime).Unix())
+		accessUntil, refreshUntil, federatedUntil)
 	return SessionTokens{Access: access, Refresh: refresh}, err
 }
 
 func NewSession(user *db.User) (SessionTokens, error) {
+	return newSessionUntil(user, 0)
+}
+
+func NewFederatedSession(user *db.User) (SessionTokens, error) {
+	return newSessionUntil(user, time.Now().Add(FederatedLifetime).Unix())
+}
+
+func newSessionUntil(user *db.User, federatedUntil int64) (SessionTokens, error) {
+	if sessionDB == nil {
+		return SessionTokens{}, errors.New("session database not initialized")
+	}
 	tx, err := sessionDB.Begin()
 	if err != nil {
 		return SessionTokens{}, err
 	}
 	defer tx.Rollback()
-	tokens, err := insertSession(tx, user)
+	tokens, err := insertSessionUntil(tx, user, federatedUntil)
 	if err != nil {
 		return SessionTokens{}, err
 	}
@@ -139,9 +178,10 @@ func RotateSession(token string) (*db.User, SessionTokens, error) {
 	}
 	defer tx.Rollback()
 	var id, binding string
+	var federatedUntil int64
 	digest := sessionDigest(token)
-	err = tx.QueryRow("SELECT user_id, password_binding FROM sessions WHERE refresh = ? AND refresh_until > ?",
-		digest, time.Now().Unix()).Scan(&id, &binding)
+	err = tx.QueryRow("SELECT user_id, password_binding, federated_until FROM sessions WHERE refresh = ? AND refresh_until > ?",
+		digest, time.Now().Unix()).Scan(&id, &binding, &federatedUntil)
 	if err != nil {
 		return nil, SessionTokens{}, err
 	}
@@ -152,7 +192,7 @@ func RotateSession(token string) (*db.User, SessionTokens, error) {
 	if _, err := tx.Exec("DELETE FROM sessions WHERE refresh = ?", digest); err != nil {
 		return nil, SessionTokens{}, err
 	}
-	tokens, err := insertSession(tx, user)
+	tokens, err := insertSessionUntil(tx, user, federatedUntil)
 	if err != nil {
 		return nil, SessionTokens{}, err
 	}

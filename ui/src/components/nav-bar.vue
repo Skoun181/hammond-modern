@@ -18,11 +18,8 @@ export default {
         { name: 'drivers', title: 'Fahrer', icon: '♙' },
         { name: 'recurring-costs', title: 'Fixkosten & Finanzierung', icon: '€' },
         { name: 'maintenance', title: 'Wartungscenter', icon: '⚒' },
-        { name: 'home-assistant', title: 'Home Assistant', icon: '⌂' },
-        { name: this.isAdmin ? 'backup' : 'import', title: 'Backup & Umzug', icon: '⇄' },
         { name: 'settings', title: 'Einstellungen', icon: '⚙' },
         ...(this.isAdmin ? [
-          { name: 'site-settings', title: 'Systemeinstellungen', icon: '☷' },
           { name: 'users', title: 'Benutzer', icon: '♙' },
         ] : []),
         { name: 'logout', title: 'Abmelden', icon: '⇥' },
@@ -37,7 +34,7 @@ export default {
     activeLink(link) {
       const name = this.$route.name || ''
       if (link.name === 'vehicles') return name === 'vehicles' || name.indexOf('vehicle-') === 0
-      if (link.name === 'backup' || link.name === 'import') return name === 'backup' || name === 'import' || name.indexOf('import-') === 0
+      if (link.name === 'settings') return name === 'settings' || name.indexOf('help-') === 0 || name === 'import' || name.indexOf('import-') === 0
       return name === link.name
     },
   },

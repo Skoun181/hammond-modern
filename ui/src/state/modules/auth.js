@@ -82,6 +82,18 @@ export const actions = {
     return user
   },
 
+  async completeSSO({ commit }) {
+    try {
+      const response = await unauthedClient.get('/api/me')
+      const user = userDetails(response.data)
+      commit('SET_CURRENT_USER', user)
+      return user
+    } catch (_) {
+      commit('SET_CURRENT_USER', null)
+      return null
+    }
+  },
+
   async logOut({ commit }) {
     await axios.post('/api/logout', {})
     commit('SET_CURRENT_USER', null)

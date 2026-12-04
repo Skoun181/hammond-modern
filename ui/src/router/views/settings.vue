@@ -3,12 +3,16 @@ import Layout from '@layouts/main.vue'
 import { mapState } from 'vuex'
 import store from '@state/store'
 import axios from 'axios'
+import HomeAssistant from './homeAssistant.vue'
+import Backup from './backup.vue'
+import SiteDefaults from './siteSettings.vue'
+import SSOSettings from './ssoSettings.vue'
 
 export default {
   page: {
     title: 'Settings',
   },
-  components: { Layout },
+  components: { Layout, HomeAssistant, Backup, SiteDefaults, SSOSettings },
   props: {
     user: {
       type: Object,
@@ -22,11 +26,12 @@ export default {
   data: function() {
     return {
       settingsModel: {
-        currency: this.me.currency,
-        distanceUnit: this.me.distanceUnit,
-        dateFormat: this.me.dateFormat,
+        currency: this.me?.currency || '',
+        distanceUnit: this.me?.distanceUnit,
+        dateFormat: this.me?.dateFormat,
       },
       tryingToSave: false,
+      tryingToSavePass: false,
       changePassModel: {
         old: '',
         new: '',
@@ -37,6 +42,8 @@ export default {
   },
   computed: {
     ...mapState('vehicles', ['currencyMasters', 'distanceUnitMasters']),
+    ...mapState('utils', { siteDefaults: 'settings' }),
+    isAdmin() { return this.user && this.user.role === 'ADMIN' },
     passwordValid() {
       if (this.changePassModel.new === '' || this.changePassModel.renew === '') {
         return true
@@ -190,6 +197,17 @@ export default {
         </form>
       </div>
     </div>
+    <div class="columns is-multiline hm-integration-settings">
+      <div class="column is-half"><HomeAssistant /></div>
+      <div class="column is-half"><SSOSettings /></div>
+    </div>
+    <SiteDefaults v-if="isAdmin && siteDefaults" :user="user" :settings="siteDefaults" />
+    <Backup v-if="isAdmin" />
+    <section v-else id="backup" class="box hm-settings-panel">
+      <h2 class="title is-5">Datenimport</h2>
+      <p>Vollständige Backups und Wiederherstellungen sind Administratoren vorbehalten.</p>
+      <router-link :to="{ name: 'import' }">Eigene Daten importieren</router-link>
+    </section>
     <hr />
     <div class="columns">
       <div class="twelve">

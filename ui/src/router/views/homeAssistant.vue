@@ -1,10 +1,7 @@
 <script>
-import Layout from '@layouts/main.vue'
 import axios from 'axios'
 
 export default {
-  page: { title: 'Home Assistant' },
-  components: { Layout },
   data() {
     return {
       loading: true,
@@ -87,18 +84,13 @@ export default {
 </script>
 
 <template>
-  <Layout>
-    <div class="hm-page-heading">
-      <div>
-        <p class="hm-eyebrow">SMART HOME</p>
-        <h1 class="title hm-page-title">Home Assistant</h1>
-        <p class="hm-page-description">Offene Wartungen in Home Assistant als Sensoren anzeigen.</p>
-      </div>
-    </div>
+  <section id="home-assistant" class="box hm-settings-panel">
+    <div class="hm-settings-heading"><h2 class="title is-5">Home Assistant</h2><router-link class="hm-help-link" :to="{ name: 'help-home-assistant' }" aria-label="Hilfe zu Home Assistant" title="Home Assistant einrichten">?</router-link></div>
+    <p class="hm-page-description">Offene Wartungen in Home Assistant als Sensoren anzeigen.</p>
     <b-notification v-if="error" type="is-danger" @close="error = ''">{{ error }}</b-notification>
     <b-notification v-if="success" type="is-success" @close="success = ''">{{ success }}</b-notification>
-    <div class="box ha-panel">
-      <h2 class="title is-5">Persönlicher Lesezugriff</h2>
+    <div class="ha-panel">
+      <h3 class="title is-6">Persönlicher Lesezugriff</h3>
       <p>Die Integration darf nur deine offenen Wartungen und deren Fälligkeit lesen. Sie kann keine Wartungen abschließen oder Ausgaben, Tankdaten und Passwörter abrufen.</p>
       <p v-if="loading">Verbindung wird geprüft …</p>
       <p v-else><strong>Status:</strong> {{ configured ? 'Schlüssel aktiv' : 'Kein Schlüssel angelegt' }}<span v-if="createdAt"> · Erstellt am {{ new Date(createdAt).toLocaleDateString('de-DE') }}</span></p>
@@ -114,17 +106,9 @@ export default {
         <p class="help">Speichere den Schlüssel im Passwortmanager oder direkt in Home Assistant. Beim nächsten Öffnen kann Hammond ihn nicht erneut anzeigen.</p>
       </div>
     </div>
-    <div class="box ha-panel">
-      <h2 class="title is-5">Integration einrichten</h2>
-      <p>1. Kopiere den Ordner <code>custom_components/hammond_modern</code> aus dem GitHub-Repository in den Ordner <code>config/custom_components</code> deiner Home-Assistant-Installation.</p>
-      <p>2. Starte Home Assistant neu und öffne <strong>Einstellungen → Geräte &amp; Dienste → Integration hinzufügen → Hammond Modern</strong>.</p>
-      <p>3. Gib die von Home Assistant erreichbare Hammond-Adresse und deinen persönlichen API-Schlüssel ein.</p>
-      <b-field label="Beispieladresse (aus deinem Browser)"><b-input :value="baseUrl" readonly /></b-field>
-      <p class="help">Wichtig: Home Assistant muss die Adresse selbst erreichen können. Bei Dockhand/macvlan gegebenenfalls die IP deines Hammond-Containers verwenden, z. B. <code>http://192.168.0.36:3000</code> nur falls auf dieser IP der Dienst tatsächlich auf Port 3000 erreichbar ist. Eine HTTPS-Adresse ist für Zugriff außerhalb des vertrauenswürdigen LANs nötig.</p>
-      <p>Danach siehst du die Sensoren <strong>Wartungen offen, Überfällig, Heute fällig, Bald fällig, Nächste Wartung</strong> und für jede Wartung einen eigenen Statussensor.</p>
-      <p>Eine ausführliche Anleitung steht in <a href="https://github.com/Skoun181/hammond-modern/blob/develop/hammond-modern-next/docs/HOME-ASSISTANT.md" target="_blank" rel="noopener noreferrer">docs/HOME-ASSISTANT.md</a>.</p>
-    </div>
-  </Layout>
+    <b-field label="API-Endpunkt"><b-input :value="baseUrl + '/api/integrations/homeassistant/maintenance'" readonly expanded /></b-field>
+    <p class="help">Empfohlen: native REST-Sensoren. Einrichtung, YAML und Fehlerbehebung findest du über das Fragezeichen.</p>
+  </section>
 </template>
 
 <style scoped>

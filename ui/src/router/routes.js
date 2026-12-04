@@ -36,7 +36,9 @@ export default [
     props: (route) => ({ user: store.state.auth.currentUser || {} }),
   },
   { path: '/recurring-costs', name: 'recurring-costs', component: () => import('@views/recurringCosts.vue'), meta: { authRequired: true } },
-  { path: '/home-assistant', name: 'home-assistant', component: () => import('@views/homeAssistant.vue'), meta: { authRequired: true } },
+  { path: '/home-assistant', name: 'home-assistant', redirect: { name: 'settings', hash: '#home-assistant' } },
+  { path: '/help/home-assistant', name: 'help-home-assistant', component: () => import('@views/helpIntegrations.vue'), props: { topic: 'ha' }, meta: { authRequired: true } },
+  { path: '/help/sso', name: 'help-sso', component: () => import('@views/helpIntegrations.vue'), props: { topic: 'sso' }, meta: { authRequired: true } },
   { path: '/maintenance', name: 'maintenance', component: () => import('@views/maintenance.vue'), meta: { authRequired: true } },
   { path: '/vehicles', name: 'vehicles', component: () => import('@views/vehicles.vue'), meta: { authRequired: true } },
   { path: '/tires', name: 'tires', component: () => import('@views/tires.vue'), meta: { authRequired: true } },
@@ -61,6 +63,14 @@ export default [
       async beforeResolve(routeTo, routeFrom, next) {
         const system = await store.dispatch('auth/systemInitialized')
         if (system && !system.initialized) return next({ name: 'initialize' })
+        if (routeTo.query.sso === 'success') {
+          const user = await store.dispatch('auth/completeSSO')
+          if (user) {
+            await store.dispatch('users/forceMe')
+            return next({ name: 'home' })
+          }
+          return next({ name: 'login', query: { sso: 'session' }, replace: true })
+        }
         if (store.getters['auth/loggedIn']) {
           const user = await store.dispatch('auth/validate')
           if (user) return next({ name: 'home' })
@@ -79,19 +89,7 @@ export default [
     },
     props: (route) => ({ user: store.state.auth.currentUser || {} }),
   },
-  {
-    path: '/admin/settings',
-    name: 'site-settings',
-    component: () => import('@/src/router/views/siteSettings.vue'),
-    meta: {
-      authRequired: true,
-      roles: ['ADMIN'],
-    },
-    props: (route) => ({
-      user: store.state.auth.currentUser || {},
-      settings: store.state.utils.settings || {},
-    }),
-  },
+  { path: '/admin/settings', name: 'site-settings', redirect: { name: 'settings', hash: '#site-defaults' } },
   {
     path: '/admin/users',
     name: 'users',
@@ -111,6 +109,16 @@ export default [
     component: () => import('@/src/router/views/settings.vue'),
     meta: {
       authRequired: true,
+      async beforeResolve(routeTo, routeFrom, next) {
+        try {
+          const me = await store.dispatch('users/forceMe')
+          if (!me) return next({ name: 'login' })
+          if (store.state.auth.currentUser?.role === 'ADMIN') {
+            await store.dispatch('utils/getSettings').catch(() => null)
+          }
+          return next()
+        } catch (_) { return next({ name: 'home' }) }
+      },
     },
     props: (route) => ({
       user: store.state.auth.currentUser || {},
@@ -374,8 +382,7 @@ export default [
   {
     path: '/admin/backup',
     name: 'backup',
-    component: () => import('@views/backup.vue'),
-    meta: { authRequired: true, roles: ['ADMIN'] },
+    redirect: { name: 'settings', hash: '#backup' },
   },
   {
     path: '/import',

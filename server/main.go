@@ -55,6 +55,7 @@ func main() {
 	router := r.Group("/api")
 
 	controllers.RegisterAnonController(router)
+	controllers.RegisterOIDCAnonController(router)
 	controllers.RegisterAnonMasterConroller(router)
 	controllers.RegisterSetupController(router)
 	// Dedicated read-only bearer authentication, independent of the normal JWT.
@@ -62,6 +63,7 @@ func main() {
 
 	router.Use(controllers.AuthMiddleware(true))
 	controllers.RegisterHomeAssistantKeyController(router)
+	controllers.RegisterOIDCSettingsController(router)
 	controllers.RegisterUserController(router)
 	controllers.RegisterMastersController(router)
 	controllers.RegisterAuthController(router)
