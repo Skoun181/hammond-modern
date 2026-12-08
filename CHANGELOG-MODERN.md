@@ -1,5 +1,11 @@
 # Hammond Modern – Änderungsverlauf
 
+## v1.3.1 – Tankbelege als Foto oder PDF (8. Dezember 2026)
+
+- Verbesserte Texterkennung für blasse oder schräg fotografierte Tankbelege.
+- PDF-Upload für digitale Belege und Scans. Hammond wertet die erste Seite lokal aus.
+- Automatisches Vorausfüllen von Datum, Tankstelle, Kraftstoffsorte, Menge, Literpreis und Betrag anhand der erkannten Werte.
+
 ## v1.3.0 – authentik und zentrale Einstellungen (4. Dezember 2026)
 
 - Optionales OIDC-SSO mit authentik, PKCE, State, Nonce und RS256-Prüfung; explizite Zuordnung zu bestehenden Konten statt automatischer Rollenübernahme.
