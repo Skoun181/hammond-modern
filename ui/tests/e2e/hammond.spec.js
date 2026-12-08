@@ -64,6 +64,14 @@ test('sets up Hammond, fills from a fuel receipt and exports a backup', async ({
   await expect(field(page, 'Gesamtbetrag').locator('input')).toHaveValue('80')
   await expect(field(page, 'Tankstelle').locator('input')).toHaveValue('JET Tankstelle Leimen')
   await expect(field(page, 'Aktueller Kilometerstand').locator('input')).toHaveValue('')
+  const uploadedPDF = page.waitForRequest(request => request.url().endsWith('/api/receipts/recognize'))
+  await page.locator('#receipt-file').setInputFiles({
+    name: 'tankbeleg.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\n'),
+  })
+  expect((await uploadedPDF).postData()).toContain('filename="tankbeleg.pdf"')
+  await expect(page.getByText('Erkannt: Tankstelle, Datum, Kraftstoffsorte, Liter, Preis/Liter, Gesamtbetrag.')).toBeVisible()
   await page.clock.setFixedTime(new Date())
 
   await page.goto('/settings')

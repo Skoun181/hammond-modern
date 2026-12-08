@@ -124,8 +124,14 @@ export default {
       this.receiptError = ''
       this.receiptNotice = ''
       this.receiptFields = []
-      if (!file.type.startsWith('image/') && !/\.(heic|heif|jpg|jpeg|png)$/i.test(file.name)) {
-        this.receiptError = 'Bitte eine Bilddatei auswählen (JPEG, PNG oder HEIC).'
+      const isPDF = file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
+      if (!isPDF && !file.type.startsWith('image/') && !/\.(heic|heif|jpg|jpeg|png)$/i.test(file.name)) {
+        this.receiptError = 'Bitte ein Bild oder PDF auswählen.'
+        event.target.value = ''
+        return
+      }
+      if (isPDF && file.size > 12 * 1024 * 1024) {
+        this.receiptError = 'Das PDF ist größer als 12 MB.'
         event.target.value = ''
         return
       }
@@ -136,7 +142,7 @@ export default {
       }
       this.receiptLoading = true
       try {
-        const converted = await this.prepareReceiptImage(file)
+        const converted = isPDF ? file : await this.prepareReceiptImage(file)
         if (converted.size > 12 * 1024 * 1024) throw new Error('Das Foto ist auch nach der Komprimierung zu groß.')
         const form = new FormData()
         form.append('file', converted, converted.name)
@@ -299,13 +305,17 @@ export default {
     </div>
     <div v-if="!fillup.id" class="box">
       <h2 class="title is-5">Tankbeleg scannen</h2>
-      <p class="help">Auf dem Handy die Kamera öffnen oder ein vorhandenes Foto auswählen. Die Texterkennung läuft lokal auf deinem Hammond-Server. Das Foto wird nur für die Erkennung verarbeitet und nicht gespeichert.</p>
-      <label class="button is-primary hm-camera-button" for="receipt-camera">📷 Beleg fotografieren / hochladen</label>
+      <p class="help">Die Texterkennung läuft lokal auf deinem Hammond-Server. Die Datei wird nach der Verarbeitung gelöscht.</p>
+      <div class="buttons">
+        <label class="button is-primary hm-camera-button" for="receipt-camera">📷 Beleg fotografieren</label>
+        <label class="button hm-camera-button" for="receipt-file">Bild oder PDF auswählen</label>
+      </div>
       <input id="receipt-camera" type="file" accept="image/*,.heic,.heif" capture="environment" style="position:absolute;width:1px;height:1px;opacity:0" :disabled="receiptLoading" @change="recognizeReceipt">
+      <input id="receipt-file" type="file" accept="image/*,.heic,.heif,application/pdf,.pdf" style="position:absolute;width:1px;height:1px;opacity:0" :disabled="receiptLoading" @change="recognizeReceipt">
       <p v-if="receiptLoading" class="help">Beleg wird erkannt…</p>
       <b-notification v-if="receiptError" type="is-danger" :closable="false">{{ receiptError }}</b-notification>
       <b-notification v-if="receiptNotice" type="is-info" :closable="false">{{ receiptNotice }}</b-notification>
-      <p class="help">Auch iPhone-HEIC-Fotos werden auf dem Gerät in ein komprimiertes JPEG umgewandelt. Datum, Tankstelle, Menge und Preise vor dem Speichern prüfen.</p>
+      <p class="help">Bei PDFs wird die erste Seite ausgewertet. Erkannte Werte vor dem Speichern prüfen.</p>
     </div>
     <form class="hm-fillup-form" @submit.prevent="createFillup">
       <b-field label="Fahrzeug">

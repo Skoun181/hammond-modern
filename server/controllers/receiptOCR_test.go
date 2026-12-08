@@ -73,6 +73,16 @@ func TestParseReceiptSkipsConflictingFuelFigures(t *testing.T) {
 	near(t, "totalAmount", fields["totalAmount"], 80)
 }
 
+func TestParseFadedReceiptUsesRepeatedDateAndStationDetails(t *testing.T) {
+	fields := parseReceipt("Tankslei!e Musterort\n12345 Musterort\n44,72 Liter #\nSuper EUR 80, 00%4\n1,789 EUR! Liter\nDatum 09.12.26\nAnmeldezeit 08.12.2026\nAbmeldezeit 08.12.2026\nmit der JET Card")
+	if fields["date"] != "2026-12-08" || fields["fillingStation"] != "JET Tankstelle Musterort" {
+		t.Errorf("unexpected receipt details: %v", fields)
+	}
+	near(t, "fuelQuantity", fields["fuelQuantity"], 44.72)
+	near(t, "perUnitPrice", fields["perUnitPrice"], 1.789)
+	near(t, "totalAmount", fields["totalAmount"], 80)
+}
+
 func TestParseReceiptCalculatesFuelAmountWithoutPrintedLineAmount(t *testing.T) {
 	fields := parseReceipt("Super E5\n42,00 Liter\n1,830 EUR/Liter\nGesamtbetrag 79,86 EUR")
 	near(t, "totalAmount", fields["totalAmount"], 76.86)
@@ -87,11 +97,22 @@ func TestReceiptPaperBounds(t *testing.T) {
 	paper := image.Rect(90, 50, 210, 390)
 	draw.Draw(img, paper, image.NewUniform(color.Gray{Y: 215}), image.Point{}, draw.Src)
 	draw.Draw(img, image.Rect(10, 10, 60, 45), image.NewUniform(color.White), image.Point{}, draw.Src)
-	if bounds := receiptPaperBounds(img); !paper.In(bounds) || bounds.Dx() > 140 || bounds.Dy() > 360 {
+	if bounds := locateReceiptPaper(img).bounds; !paper.In(bounds) || bounds.Dx() > 140 || bounds.Dy() > 360 {
 		t.Errorf("paper bounds = %v, want crop around %v", bounds, paper)
 	}
 	draw.Draw(img, img.Bounds(), image.NewUniform(color.White), image.Point{}, draw.Src)
-	if bounds := receiptPaperBounds(img); bounds != img.Bounds() {
+	if bounds := locateReceiptPaper(img).bounds; bounds != img.Bounds() {
 		t.Errorf("edge-to-edge paper should retain the original bounds, got %v", bounds)
+	}
+}
+
+func TestReceiptInkBoundsTrimsScannedPage(t *testing.T) {
+	img := image.NewGray(image.Rect(0, 0, 300, 400))
+	draw.Draw(img, img.Bounds(), image.NewUniform(color.White), image.Point{}, draw.Src)
+	ink := image.Rect(30, 40, 135, 250)
+	draw.Draw(img, ink, image.NewUniform(color.Gray{Y: 165}), image.Point{}, draw.Src)
+	img.SetGray(270, 350, color.Gray{})
+	if bounds := receiptInkBounds(img); !ink.In(bounds) || bounds.Dx() > 130 || bounds.Dy() > 235 {
+		t.Errorf("ink bounds = %v, want crop around %v", bounds, ink)
 	}
 }
