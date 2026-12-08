@@ -85,9 +85,11 @@ export default {
     }
   },
   methods: {
-    // iPhone images often arrive as HEIC or large JPEGs.
-    // Decode them on-device and send a compressed JPEG to our local OCR API.
+    // Keep fine print intact when the original can go straight to the OCR API.
     prepareReceiptImage(file) {
+      if (['image/jpeg', 'image/png'].includes(file.type) && file.size <= 12 * 1024 * 1024) {
+        return Promise.resolve(file)
+      }
       return new Promise((resolve, reject) => {
         const url = URL.createObjectURL(file)
         const image = new Image()
@@ -107,7 +109,7 @@ export default {
           canvas.toBlob(blob => {
             if (!blob) { reject(new Error('Bild konnte nicht konvertiert werden.')); return }
             resolve(new File([blob], 'tankbeleg.jpg', { type: 'image/jpeg' }))
-          }, 'image/jpeg', 0.88)
+          }, 'image/jpeg', 0.94)
         }
         image.onerror = () => {
           URL.revokeObjectURL(url)
@@ -146,11 +148,15 @@ export default {
           this.showMore = true
         }
         if (fields.date) {
-          const date = new Date(fields.date + 'T12:00:00')
-          if (!isNaN(date.getTime()) && date <= new Date()) {
-            this.fillupModel.date = date
+          const dayStart = new Date(fields.date + 'T00:00:00')
+          if (!isNaN(dayStart.getTime()) && dayStart <= new Date()) {
+            this.fillupModel.date = new Date(fields.date + 'T12:00:00')
             this.receiptFields.push('Datum')
           }
+        }
+        if (fields.fuelSubType) {
+          this.fillupModel.fuelSubType = fields.fuelSubType
+          this.receiptFields.push('Kraftstoffsorte')
         }
         if (fields.fuelQuantity != null) {
           this.fillupModel.fuelQuantity = fields.fuelQuantity

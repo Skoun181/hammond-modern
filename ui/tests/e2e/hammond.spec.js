@@ -4,7 +4,7 @@ function field(page, title) {
   return page.locator('.field').filter({ has: page.getByText(title, { exact: true }) })
 }
 
-test('sets up, logs in, creates a vehicle and exports a backup', async ({ page }) => {
+test('sets up Hammond, fills from a fuel receipt and exports a backup', async ({ page }) => {
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   const email = 'browser-fixture@example.com'
@@ -43,6 +43,28 @@ test('sets up, logs in, creates a vehicle and exports a backup', async ({ page }
   await expect(page.getByText('Testfahrzeug', { exact: false }).first()).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Statistiken' })).toBeVisible()
   await expect(page.locator('canvas')).toBeVisible()
+
+  await page.goto(`/vehicles/${vehicle.id}/fillup`)
+  await page.clock.setFixedTime(new Date(2026, 11, 8, 8))
+  await page.route('**/api/receipts/recognize', route => route.fulfill({ json: {
+    suggestions: {
+      date: '2026-12-08', fillingStation: 'JET Tankstelle Leimen', fuelSubType: 'Super',
+      fuelQuantity: 44.72, perUnitPrice: 1.789, totalAmount: 80, amountEstimated: false,
+    },
+  } }))
+  await page.locator('#receipt-camera').setInputFiles({
+    name: 'tankbeleg.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0yQAAAAASUVORK5CYII=', 'base64'),
+  })
+  await expect(page.getByText('Erkannt: Tankstelle, Datum, Kraftstoffsorte, Liter, Preis/Liter, Gesamtbetrag.')).toBeVisible()
+  await expect(field(page, 'Kraftstoffsorte').locator('input')).toHaveValue('Super')
+  await expect(field(page, 'Getankte Menge*').locator('input')).toHaveValue('44.72')
+  await expect(field(page, 'Preis pro Lt*').locator('input')).toHaveValue('1.789')
+  await expect(field(page, 'Gesamtbetrag').locator('input')).toHaveValue('80')
+  await expect(field(page, 'Tankstelle').locator('input')).toHaveValue('JET Tankstelle Leimen')
+  await expect(field(page, 'Aktueller Kilometerstand').locator('input')).toHaveValue('')
+  await page.clock.setFixedTime(new Date())
 
   await page.goto('/settings')
   await expect(page.getByRole('heading', { name: 'Home Assistant', exact: true })).toBeVisible()
