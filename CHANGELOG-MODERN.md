@@ -1,5 +1,10 @@
 # Hammond Modern – Änderungsverlauf
 
+## v1.3.2
+
+- Manuelle Tankungen: Mengeneinheiten numerisch normalisieren und automatisch vorbelegen; Absenden wieder möglich.
+- Regressionstest für manuelle Tankung.
+
 ## v1.3.1 – Tankbelege als Foto oder PDF (8. Dezember 2026)
 
 - Verbesserte Texterkennung für blasse oder schräg fotografierte Tankbelege.

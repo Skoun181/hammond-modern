@@ -74,6 +74,29 @@ test('sets up Hammond, fills from a fuel receipt and exports a backup', async ({
   await expect(page.getByText('Erkannt: Tankstelle, Datum, Kraftstoffsorte, Liter, Preis/Liter, Gesamtbetrag.')).toBeVisible()
   await page.clock.setFixedTime(new Date())
 
+  // Manual entry must retain the vehicle's numeric litre enum (0) without
+  // requiring the user to select it again, and actually reach the Go API.
+  await page.goto(`/vehicles/${vehicle.id}/fillup`)
+  const unit = page.getByRole('combobox', { name: 'Mengeneinheit' })
+  await expect(unit).toHaveValue('0')
+  await expect(unit.locator('option:checked')).toHaveText('Litre')
+  await field(page, 'Kraftstoffsorte').locator('input').fill('Super E5')
+  await field(page, 'Getankte Menge*').locator('input').fill('44.72')
+  await field(page, 'Preis pro Lt*').locator('input').fill('1.789')
+  await field(page, 'Aktueller Kilometerstand').locator('input').fill('12345')
+  await expect(field(page, 'Gesamtbetrag').locator('input')).toHaveValue('80')
+  const saved = page.waitForResponse(response =>
+    new URL(response.url()).pathname === `/api/vehicles/${vehicle.id}/fillups` && response.request().method() === 'POST')
+  await page.locator('.hm-fillup-form [type=submit]').click()
+  const fillupResult = await saved
+  expect(fillupResult.status()).toBe(201)
+  const payload = fillupResult.request().postDataJSON()
+  expect(payload.fuelUnit).toBe(0)
+  expect(payload.fuelQuantity).toBe(44.72)
+  expect(payload.perUnitPrice).toBe(1.789)
+  await expect(unit).toHaveValue('0')
+  await expect(field(page, 'Erfasst von').locator('select')).not.toHaveValue('')
+
   await page.goto('/settings')
   await expect(page.getByRole('heading', { name: 'Home Assistant', exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'SSO / authentik', exact: true })).toBeVisible()

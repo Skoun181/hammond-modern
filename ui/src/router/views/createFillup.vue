@@ -43,7 +43,7 @@ export default {
       receiptNotice: '',
       receiptFields: [],
       selectedVehicle: this.vehicle,
-      fillupModel: this.fillup,
+      fillupModel: { ...this.fillup, fuelUnit: this.normalizeFuelUnit(this.fillup.fuelUnit) },
     }
   },
 
@@ -53,6 +53,28 @@ export default {
     },
     ...mapState('users', ['me']),
     ...mapState('vehicles', ['fuelUnitMasters', 'fuelTypeMasters', 'vehicles']),
+    fuelUnitOptions() {
+      const options = Object.entries(this.fuelUnitMasters || {}).map(([key, detail]) => ({
+        id: this.normalizeFuelUnit(key),
+        label: detail && (detail.long || detail.short),
+      })).filter(option => option.id !== null && option.label)
+      // The vehicle already carries its own unit even if the masters request is still loading.
+      const vehicle = this.selectedVehicle || {}
+      const id = this.normalizeFuelUnit(vehicle.fuelUnit)
+      const detail = vehicle.fuelUnitDetail
+      if (id !== null && detail && !options.some(option => option.id === id)) {
+        options.push({ id, label: detail.long || detail.short })
+      }
+      return options.sort((a, b) => a.id - b.id)
+    },
+    selectedUnitLabel() {
+      const unit = this.fuelUnitOptions.find(option => option.id === this.fillupModel.fuelUnit)
+      const detail = (this.fuelUnitMasters || {})[this.fillupModel.fuelUnit]
+      if (detail && detail.short) return detail.short
+      const vehicle = this.selectedVehicle || {}
+      if (this.normalizeFuelUnit(vehicle.fuelUnit) === this.fillupModel.fuelUnit && vehicle.fuelUnitDetail) return vehicle.fuelUnitDetail.short
+      return unit ? unit.label : 'Einheit'
+    },
     filteredFuelSubtypes() {
       const fuelType = this.selectedVehicle && this.selectedVehicle.fuelType
       const defaults = fuelType === 0 || fuelType === 6 ? ['Super E5', 'Super E10'] : []
@@ -66,6 +88,13 @@ export default {
     },
   },
   watch: {
+    selectedVehicle(vehicle, previous) {
+      if (!vehicle || this.fillup.id || (previous && previous.id === vehicle.id)) return
+      this.fillupModel.vehicleId = vehicle.id
+      this.fillupModel.fuelUnit = this.normalizeFuelUnit(vehicle.fuelUnit)
+      this.fetchVehicleUsers()
+      this.fetchVehicleFuelSubTypes()
+    },
     'fillupModel.fuelQuantity': function(old, newOne) {
       this.fillupModel.totalAmount = round(this.fillupModel.fuelQuantity * this.fillupModel.perUnitPrice, 2)
     },
@@ -77,6 +106,9 @@ export default {
     this.myVehicles = this.vehicles
     this.selectedVehicle = this.vehicle
     this.fetchVehicleUsers()
+    if (!Object.keys(this.fuelUnitMasters || {}).length) {
+      store.dispatch('vehicles/fetchMasters').catch(() => {})
+    }
     axios.get('/api/drivers').then((r) => { this.drivers = r.data }).catch(() => { this.drivers = [] })
     this.fetchVehicleFuelSubTypes()
     if (!this.fillup.id) {
@@ -85,6 +117,11 @@ export default {
     }
   },
   methods: {
+    normalizeFuelUnit(value) {
+      if (typeof value !== 'number' && (typeof value !== 'string' || !/^\d+$/.test(value))) return null
+      const unit = Number(value)
+      return Number.isInteger(unit) && unit >= 0 ? unit : null
+    },
     // Keep fine print intact when the original can go straight to the OCR API.
     prepareReceiptImage(file) {
       if (['image/jpeg', 'image/png'].includes(file.type) && file.size <= 12 * 1024 * 1024) {
@@ -222,7 +259,7 @@ export default {
     getEmptyFillup() {
       return {
         vehicleId: this.selectedVehicle.id,
-        fuelUnit: this.selectedVehicle.fuelUnit,
+        fuelUnit: this.normalizeFuelUnit(this.selectedVehicle.fuelUnit),
         perUnitPrice: null,
         fuelQuantity: null,
         totalAmount: null,
@@ -233,11 +270,17 @@ export default {
         fillingStation: '',
         driverId: '',
         comments: '',
-        userId: '',
+        userId: this.me.id,
         fuelSubType: '',
       }
     },
     async createFillup() {
+      const fuelUnit = this.normalizeFuelUnit(this.fillupModel.fuelUnit)
+      if (fuelUnit === null || !this.fuelUnitOptions.some(option => option.id === fuelUnit)) {
+        this.$buefy.toast.open({ message: 'Bitte eine gültige Mengeneinheit auswählen.', type: 'is-danger' })
+        return
+      }
+      this.fillupModel.fuelUnit = fuelUnit
       this.tryingToCreate = true
       this.fillupModel.vehicleId = this.selectedVehicle.id
       //  this.fillupModel.userId = this.me.id
@@ -364,13 +407,18 @@ export default {
       </b-field>
       <b-field label="Getankte Menge*" addons>
         <b-input v-model.number="fillupModel.fuelQuantity" type="number" step=".001" min="0" expanded required></b-input>
-        <b-select v-model="fillupModel.fuelUnit" placeholder="Einheit" required>
-          <option v-for="(option, key) in fuelUnitMasters" :key="key" :value="key">
-            {{ option.long }}
-          </option>
-        </b-select>
+        <p class="control">
+          <span class="select">
+            <select v-model.number="fillupModel.fuelUnit" aria-label="Mengeneinheit" required>
+              <option :value="null" disabled>Einheit</option>
+              <option v-for="option in fuelUnitOptions" :key="option.id" :value="option.id">
+                {{ option.label }}
+              </option>
+            </select>
+          </span>
+        </p>
       </b-field>
-      <b-field :label="'Preis pro ' + vehicle.fuelUnitDetail.short + '*'"
+      <b-field :label="'Preis pro ' + selectedUnitLabel + '*'"
         ><p class="control">
           <span class="button is-static">{{ me.currency }}</span>
         </p>
