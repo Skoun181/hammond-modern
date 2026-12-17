@@ -1,5 +1,9 @@
 # Hammond Modern – Änderungsverlauf
 
+## v1.3.3
+
+- Optionale WebAuthn-Passkeys für Anmeldung und Verwaltung in den Einstellungen.
+
 ## v1.3.2
 
 - Manuelle Tankungen: Mengeneinheiten numerisch normalisieren und automatisch vorbelegen; Absenden wieder möglich.
