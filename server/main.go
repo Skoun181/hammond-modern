@@ -55,6 +55,7 @@ func main() {
 	router := r.Group("/api")
 
 	controllers.RegisterAnonController(router)
+	controllers.RegisterPasskeyAnonController(router)
 	controllers.RegisterOIDCAnonController(router)
 	controllers.RegisterAnonMasterConroller(router)
 	controllers.RegisterSetupController(router)
@@ -67,6 +68,7 @@ func main() {
 	controllers.RegisterUserController(router)
 	controllers.RegisterMastersController(router)
 	controllers.RegisterAuthController(router)
+	controllers.RegisterPasskeyAuthController(router)
 	controllers.RegisterVehicleController(router)
 	controllers.RegisterDriverController(router)
 	controllers.RegisterTireController(router)

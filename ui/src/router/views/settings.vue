@@ -7,12 +7,13 @@ import HomeAssistant from './homeAssistant.vue'
 import Backup from './backup.vue'
 import SiteDefaults from './siteSettings.vue'
 import SSOSettings from './ssoSettings.vue'
+import Passkeys from './passkeys.vue'
 
 export default {
   page: {
     title: 'Settings',
   },
-  components: { Layout, HomeAssistant, Backup, SiteDefaults, SSOSettings },
+  components: { Layout, HomeAssistant, Backup, SiteDefaults, SSOSettings, Passkeys },
   props: {
     user: {
       type: Object,
@@ -197,6 +198,7 @@ export default {
         </form>
       </div>
     </div>
+    <Passkeys />
     <div class="columns is-multiline hm-integration-settings">
       <div class="column is-half"><HomeAssistant /></div>
       <div class="column is-half"><SSOSettings /></div>
