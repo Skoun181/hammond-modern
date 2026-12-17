@@ -48,7 +48,7 @@ var allowedTables = map[string]bool{
 	"users": true, "vehicles": true, "user_vehicles": true, "passkeys": true,
 	"fillups": true, "expenses": true, "attachments": true,
 	"vehicle_attachments": true, "drivers": true, "maintenance_tasks": true,
-	"tires": true, "tire_mileage_states": true, "maintenance_rules": true, "recurring_costs": true, "financing_terms": true, "financing_calculations": true, "home_assistant_keys": true, "settings": true, "quick_entries": true, "job_locks": true, "migrations": true,
+	"tires": true, "tire_mileage_states": true, "maintenance_rules": true, "cost_bookings": true, "cost_rates": true, "recurring_costs": true, "financing_terms": true, "financing_calculations": true, "home_assistant_keys": true, "settings": true, "quick_entries": true, "job_locks": true, "migrations": true,
 	"vehicle_alerts": true, "alert_occurances": true, "notifications": true,
 }
 
@@ -610,7 +610,7 @@ func portableCheckRestore(stage string, m PortableManifest, files map[string]boo
 		omit:=map[string]bool{}
 		for _,table:=range liveTables{
 			if _,present:=m.Counts[table];!present{
-				if table!="tires"&&table!="tire_mileage_states"&&table!="maintenance_rules"&&table!="recurring_costs"&&table!="financing_terms"&&table!="financing_calculations"&&table!="home_assistant_keys"&&table!="passkeys"{return result,errors.New("Backup und Zielinstallation haben unterschiedliche Datenbankschemas")}
+				if table!="tires"&&table!="tire_mileage_states"&&table!="maintenance_rules"&&table!="cost_bookings"&&table!="cost_rates"&&table!="recurring_costs"&&table!="financing_terms"&&table!="financing_calculations"&&table!="home_assistant_keys"&&table!="passkeys"{return result,errors.New("Backup und Zielinstallation haben unterschiedliche Datenbankschemas")}
 				omit[table]=true
 			}
 		}
@@ -639,7 +639,12 @@ func portableCheckRestore(stage string, m PortableManifest, files map[string]boo
 		if err=incoming.QueryRow("SELECT COUNT(*) FROM maintenance_rules r LEFT JOIN maintenance_tasks t ON t.id=r.task_id WHERE t.id IS NULL OR r.repeat_months IS NULL OR r.repeat_months NOT BETWEEN 0 AND 120 OR r.repeat_km IS NULL OR r.repeat_km NOT BETWEEN 0 AND 1000000 OR r.reminder_days IS NULL OR r.reminder_days NOT BETWEEN 0 AND 365 OR r.reminder_km IS NULL OR r.reminder_km NOT BETWEEN 0 AND 1000000 OR r.notification_stage IS NULL OR r.notification_stage NOT BETWEEN 0 AND 2 OR (r.completed_odo IS NOT NULL AND r.completed_odo NOT BETWEEN 0 AND 10000000)").Scan(&invalid);err!=nil{return result,err}
 		if invalid!=0{return result,errors.New("Ungültige Wartungsregeln im Backup")}
 	}
-	if _,present:=m.Counts["recurring_costs"];present{
+	if _,present:=m.Counts["cost_rates"];present{
+  var invalid int
+  if err=incoming.QueryRow("SELECT COUNT(*) FROM cost_rates r LEFT JOIN recurring_costs p ON p.id=r.plan_id WHERE p.id IS NULL OR typeof(r.amount_cents) <> 'integer' OR r.amount_cents NOT BETWEEN 1 AND 100000000 OR r.from_month IS NULL OR date(r.from_month || '-01') IS NULL OR length(r.from_month) <> 7 OR r.from_month < substr(p.start_date,1,7)").Scan(&invalid);err!=nil{return result,err}
+  if invalid!=0{return result,errors.New("Ungültige Preisänderungen im Backup")}
+ }
+ if _,present:=m.Counts["recurring_costs"];present{
 		var invalid int
 		if err=incoming.QueryRow("SELECT COUNT(*) FROM recurring_costs WHERE amount_cents IS NULL OR amount_cents NOT BETWEEN 1 AND 100000000 OR interval_months IS NULL OR interval_months NOT IN (1,3,6,12) OR installments IS NULL OR installments NOT BETWEEN 0 AND 600 OR generated IS NULL OR generated NOT BETWEEN 0 AND 12000 OR (installments > 0 AND generated > installments) OR booked_cents IS NULL OR booked_cents < 0 OR start_date IS NULL OR date(start_date) IS NULL OR start_date <> date(start_date) OR (final_cents IS NOT NULL AND (installments = 0 OR final_cents NOT BETWEEN 1 AND 100000000))").Scan(&invalid);err!=nil{return result,err}
 		if invalid!=0{return result,errors.New("Ungültige Kostenpläne im Backup")}
@@ -900,7 +905,7 @@ func RestorePortableZIP(path string, admin db.User) (PortableSummary, error) {
 	}
 	for _, table := range tables {
 		if table == "passkeys" { continue } // Never import credentials from a portable archive.
-		if table == "tires" || table == "tire_mileage_states" || table == "maintenance_rules" || table == "recurring_costs" || table == "financing_terms" || table == "financing_calculations" || table == "home_assistant_keys" { if _, present := m.Counts[table]; !present { continue } }
+		if table == "tires" || table == "tire_mileage_states" || table == "maintenance_rules" || table == "cost_bookings" || table == "cost_rates" || table == "recurring_costs" || table == "financing_terms" || table == "financing_calculations" || table == "home_assistant_keys" { if _, present := m.Counts[table]; !present { continue } }
 		if _, err = tx.Exec(`INSERT INTO main."` + table + `" SELECT * FROM incoming."` + table + `"`); err != nil {
 			return result, err
 		}

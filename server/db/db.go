@@ -37,7 +37,7 @@ func Init() (*gorm.DB, error) {
 
 // Migrate Database
 func Migrate() {
-	err := DB.AutoMigrate(&Attachment{}, &QuickEntry{}, &User{}, &Vehicle{}, &UserVehicle{}, &VehicleAttachment{}, &Fillup{}, &Expense{}, &Driver{}, &Setting{}, &JobLock{}, &Migration{}, &MaintenanceTask{}, &Tire{}, &TireMileageState{}, &MaintenanceRule{}, &RecurringCost{}, &FinancingTerms{}, &FinancingCalculation{}, &HomeAssistantKey{}, &Passkey{})
+	err := DB.AutoMigrate(&Attachment{}, &QuickEntry{}, &User{}, &Vehicle{}, &UserVehicle{}, &VehicleAttachment{}, &Fillup{}, &Expense{}, &Driver{}, &Setting{}, &JobLock{}, &Migration{}, &MaintenanceTask{}, &Tire{}, &TireMileageState{}, &MaintenanceRule{}, &RecurringCost{}, &CostRate{}, &CostBooking{}, &FinancingTerms{}, &FinancingCalculation{}, &HomeAssistantKey{}, &Passkey{})
 	if err != nil {
 		log.Fatalf("Datenbankmigration fehlgeschlagen: %v", err)
 	}

@@ -11,7 +11,19 @@ type MaintenanceRule struct {
 	Notify bool `json:"notify"`
 	NotificationStage int `json:"-"`
 }
+type CostBooking struct {
+ ExpenseID string `gorm:"primaryKey"`
+ PlanID string `gorm:"index;not null"`
+}
+
+type CostRate struct {
+ PlanID string `gorm:"primaryKey" json:"-"`
+ FromMonth string `gorm:"primaryKey" json:"fromMonth"`
+ AmountCents int64 `json:"amountCents"`
+}
+
 type RecurringCost struct {
+ Rates []CostRate `gorm:"-" json:"rates"`
 	Base
 	OwnerUserID string `gorm:"index;not null" json:"-"`
 	VehicleID string `gorm:"index;not null" json:"vehicleId"`

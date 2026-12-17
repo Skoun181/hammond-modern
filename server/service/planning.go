@@ -56,14 +56,19 @@ func CostDueCount(plan db.RecurringCost,now time.Time)(int,error){
 }
 func CostAmount(plan db.RecurringCost,index int)int64{
  if plan.Installments>0&&index==plan.Installments-1&&plan.FinalCents!=nil{return *plan.FinalCents}
+ if len(plan.Rates)>0{
+  due,err:=CostDue(plan,index);if err!=nil{return 0}
+  month:=due.Format("2006-01")
+  for i:=len(plan.Rates)-1;i>=0;i--{if plan.Rates[i].FromMonth<=month{return plan.Rates[i].AmountCents}}
+ }
  return plan.AmountCents
 }
 func CostRemaining(plan db.RecurringCost)(int,*int64){
  if plan.Installments<=0{return 0,nil}
  n:=plan.Installments-plan.Generated
  if n<0{n=0}
- total:=int64(n)*plan.AmountCents
- if n>0&&plan.FinalCents!=nil{total+=*plan.FinalCents-plan.AmountCents}
+ var total int64
+ for i:=plan.Generated;i<plan.Installments;i++{total+=CostAmount(plan,i)}
  return n,&total
 }
 // One payment and its counter commit together. Even concurrent workers cannot
@@ -82,6 +87,7 @@ func bookCost(tx *gorm.DB,id string,now time.Time)(bool,error){
  due,err:=CostDue(plan,plan.Generated)
  if err!=nil{return false,err}
  if due.Format("2006-01-02")>now.Format("2006-01-02"){return false,nil}
+ if err:=LoadRates(tx,&plan);err!=nil{return false,err}
  amount:=CostAmount(plan,plan.Generated)
  if amount<=0||amount>100000000{return false,errors.New("invalid payment amount")}
  update:=tx.Model(&db.RecurringCost{}).Where("id = ? AND generated = ? AND stopped = ? AND deleted_at IS NULL",plan.ID,plan.Generated,false).Updates(map[string]interface{}{"generated":plan.Generated+1,"booked_cents":plan.BookedCents+amount})
@@ -89,6 +95,7 @@ func bookCost(tx *gorm.DB,id string,now time.Time)(bool,error){
  if update.RowsAffected!=1{return false,nil}
  exp:=db.Expense{VehicleID:plan.VehicleID,UserID:plan.OwnerUserID,Amount:float32(amount)/100,Currency:plan.Currency,DistanceUnit:user.DistanceUnit,Date:due,ExpenseType:plan.Category,Comments:fmt.Sprintf("%s – automatische Sollbuchung, Rate %d (kein Zahlungsnachweis)",plan.Title,plan.Generated+1),Source:"RecurringCost"}
  if err=tx.Create(&exp).Error;err!=nil{return false,err}
+ if err=tx.Create(&db.CostBooking{ExpenseID:exp.ID,PlanID:plan.ID}).Error;err!=nil{return false,err}
  return true,nil
 }
 func BookRecurringCosts(owner string,now time.Time)(int,error){
