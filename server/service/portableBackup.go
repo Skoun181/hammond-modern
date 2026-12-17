@@ -45,7 +45,7 @@ var assetExtensions = map[string]bool{
 	".xls": true, ".xlsx": true,
 }
 var allowedTables = map[string]bool{
-	"users": true, "vehicles": true, "user_vehicles": true,
+	"users": true, "vehicles": true, "user_vehicles": true, "passkeys": true,
 	"fillups": true, "expenses": true, "attachments": true,
 	"vehicle_attachments": true, "drivers": true, "maintenance_tasks": true,
 	"tires": true, "tire_mileage_states": true, "maintenance_rules": true, "recurring_costs": true, "financing_terms": true, "financing_calculations": true, "home_assistant_keys": true, "settings": true, "quick_entries": true, "job_locks": true, "migrations": true,
@@ -205,6 +205,11 @@ func portableSanitise(path string) (string, []string, error) {
 		return "", nil, err
 	}
 	for _, table := range tables {
+		if table == "passkeys" {
+			// Credentials are bound to an RP and must be enrolled again after restore.
+			if _, err = conn.Exec("DELETE FROM passkeys"); err != nil { return "", nil, err }
+			continue
+		}
 		// API keys are never portable: copying them would grant a different
 		// server the same authorization. Do not even export their hashes.
 		if table == "home_assistant_keys" {
@@ -605,7 +610,7 @@ func portableCheckRestore(stage string, m PortableManifest, files map[string]boo
 		omit:=map[string]bool{}
 		for _,table:=range liveTables{
 			if _,present:=m.Counts[table];!present{
-				if table!="tires"&&table!="tire_mileage_states"&&table!="maintenance_rules"&&table!="recurring_costs"&&table!="financing_terms"&&table!="financing_calculations"&&table!="home_assistant_keys"{return result,errors.New("Backup und Zielinstallation haben unterschiedliche Datenbankschemas")}
+				if table!="tires"&&table!="tire_mileage_states"&&table!="maintenance_rules"&&table!="recurring_costs"&&table!="financing_terms"&&table!="financing_calculations"&&table!="home_assistant_keys"&&table!="passkeys"{return result,errors.New("Backup und Zielinstallation haben unterschiedliche Datenbankschemas")}
 				omit[table]=true
 			}
 		}
@@ -653,6 +658,11 @@ func portableCheckRestore(stage string, m PortableManifest, files map[string]boo
 		var count int
 		if err=incoming.QueryRow("SELECT COUNT(*) FROM home_assistant_keys").Scan(&count);err!=nil{return result,err}
 		if count!=0{return result,errors.New("Ein Backup darf keine Home-Assistant-Zugangsschlüssel enthalten")}
+	}
+	if _,present:=m.Counts["passkeys"];present{
+		var count int
+		if err=incoming.QueryRow("SELECT COUNT(*) FROM passkeys").Scan(&count);err!=nil{return result,err}
+		if count!=0{return result,errors.New("Ein Backup darf keine Passkey-Zugangsdaten enthalten")}
 	}
 	if err = portableCheckReferences(incoming, files); err != nil {
 		return result, err
@@ -889,6 +899,7 @@ func RestorePortableZIP(path string, admin db.User) (PortableSummary, error) {
 		}
 	}
 	for _, table := range tables {
+		if table == "passkeys" { continue } // Never import credentials from a portable archive.
 		if table == "tires" || table == "tire_mileage_states" || table == "maintenance_rules" || table == "recurring_costs" || table == "financing_terms" || table == "financing_calculations" || table == "home_assistant_keys" { if _, present := m.Counts[table]; !present { continue } }
 		if _, err = tx.Exec(`INSERT INTO main."` + table + `" SELECT * FROM incoming."` + table + `"`); err != nil {
 			return result, err
