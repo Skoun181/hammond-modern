@@ -1,0 +1,30 @@
+services:
+  hammond-modern:
+    image: skoun181/hammond-modern:1.3.5
+    platform: linux/amd64
+    restart: unless-stopped
+    ports:
+      - "${HAMMOND_BIND:-127.0.0.1}:${HAMMOND_PORT:-3006}:3000"
+    environment:
+      TZ: "${TZ:-Europe/Berlin}"
+      JWT_SECRET: "${JWT_SECRET:?JWT_SECRET fehlt}"
+      SESSION_COOKIE_SECURE: "${SESSION_COOKIE_SECURE:-0}"
+
+      # Passkeys
+      HAMMOND_PASSKEY_ORIGIN: "${HAMMOND_PASSKEY_ORIGIN:-}"
+
+      # authentik / OpenID Connect
+      HAMMOND_OIDC_ISSUER: "${HAMMOND_OIDC_ISSUER:-}"
+      HAMMOND_OIDC_CLIENT_ID: "${HAMMOND_OIDC_CLIENT_ID:-}"
+      HAMMOND_OIDC_CLIENT_SECRET: "${HAMMOND_OIDC_CLIENT_SECRET:-}"
+      HAMMOND_OIDC_REDIRECT_URI: "${HAMMOND_OIDC_REDIRECT_URI:-}"
+      HAMMOND_OIDC_GROUP: "${HAMMOND_OIDC_GROUP:-hammond-users}"
+      HAMMOND_OIDC_SUBJECT_MAP: "${HAMMOND_OIDC_SUBJECT_MAP:-}"
+
+      # Tankstellensuche und Wartungserinnerungen
+      TANKERKOENIG_API_KEY: "${TANKERKOENIG_API_KEY:-}"
+      HAMMOND_NTFY_URL: "${HAMMOND_NTFY_URL:-}"
+      HAMMOND_NTFY_TOKEN: "${HAMMOND_NTFY_TOKEN:-}"
+    volumes:
+      - ./data/config:/config
+      - ./data/assets:/assets

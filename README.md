@@ -6,94 +6,280 @@ Hammond Modern ist ein unabhängiger Community-Fork von [akhilrex/hammond](https
 
 **Stable-Stand: v1.3.5** · Weiterentwicklung im Develop-Branch · [Releases](https://github.com/Skoun181/hammond-modern/releases) · [Änderungsverlauf](CHANGELOG-MODERN.md)
 
-> **Teststand:** Die alltäglichen Funktionen und die Migrationsvorschau wurden auf einer privaten Debian-13-LXC-Installation getestet. Das Docker-Hub-Image wurde außerdem erfolgreich auf einer Synology über Dockhand und macvlan gestartet (Anwenderbestätigung). Der portable ZIP-Export und -Import wurden praktisch getestet (Anwenderbestätigung). Ein vollständiger Original-Hammond-Import und umfassender Sicherheits- und Produktionstest sind weiterhin nicht bestätigt.
+[Installation mit Docker](#installation) · [HTTPS](#https-und-reverse-proxy) · [authentik](#authentik) · [Passkeys](#passkeys) · [Updates](#updates) · [Fehlerdiagnose](#fehlerdiagnose) · [Funktionen](#was-kann-hammond-modern) · [Backup und Umzug](#backup-wiederherstellung-und-serverumzug)
 
-## Neu in v1.3.5 – Einstellungen
+**Neu in v1.3.5** sind die Projekt- und Feedbacklinks sowie das responsive Layout der Einstellungen. [Alle Release Notes](https://github.com/Skoun181/hammond-modern/releases)
 
-Die Einstellungen zeigen die Projektlinks und Feedbackformulare von Hammond Modern. Die Kacheln passen sich der verfügbaren Breite an. [Release Notes v1.3.5](docs/releases/v1.3.5.md)
+## Installation
 
-## Neu in v1.3.4 – Kostenübersicht und Ratenverlauf
+Diese Anleitung verwendet das fertige Stable-Image für **Linux auf AMD64/x86-64**. Du brauchst Docker mit dem Compose-Plugin, Bash, OpenSSL und einen freien Port. [Docker Engine installieren](https://docs.docker.com/engine/install/) · [Compose installieren](https://docs.docker.com/compose/install/linux/)
 
-Vier Kostenkategorien, zeitlich gestaffelte Raten und eine Löschvorschau für Kostenpläne. [Release Notes v1.3.4](docs/releases/v1.3.4.md)
+| Dein Ziel | Schritte |
+| --- | --- |
+| Hammond ausprobieren | Lokal starten und das erste Konto anlegen |
+| Zugriff vom iPhone oder über eine Domain | Zusätzlich HTTPS einrichten |
+| Anmeldung mit Face ID oder Sicherheitsschlüssel | HTTPS einrichten und einen Passkey registrieren |
+| Anmeldung über authentik | HTTPS einrichten und das lokale Konto mit authentik verbinden |
 
-## Neu in v1.3.3 – Passkeys
+Passkeys und authentik lassen sich unabhängig voneinander aktivieren. Wenn Hammond bereits läuft, behalte deine Ports, Datenpfade, deinen Compose-Projektnamen und das bestehende `JWT_SECRET`. Ergänze nur die benötigten Einstellungen. [Zum Update](#updates)
 
-Optionale WebAuthn-Anmeldung mit Passkey-Verwaltung in den Einstellungen. [Einrichtung](docs/PASSKEYS.md) · [Release Notes](docs/releases/v1.3.3.md)
+### 1. Verzeichnis und Schlüssel anlegen
 
-## Neu in v1.3.2 – Manuelle Tankungen
+Führe die Befehle auf dem Docker-Host aus. Verwende für die Neuinstallation ein **neues, leeres Verzeichnis**. Der Schlüssel muss mindestens 32 Zeichen haben. Der folgende Befehl erzeugt 64 zufällige Hex-Zeichen und schützt eine vorhandene `.env` vor dem Überschreiben.
 
-Die Fahrzeug-Mengeneinheit wird automatisch und numerisch korrekt vorbelegt (Liter = 0). Manuelle Tankungen können ohne erneute Auswahl gespeichert werden. [Release Notes v1.3.2](docs/releases/v1.3.2.md)
-
-## Neu in v1.3.1 – Tankbelege als Foto oder PDF
-
-Unter **Tankung hinzufügen → Tankbeleg scannen** kannst du ein Foto oder PDF auswählen. Hammond liest den Beleg lokal aus und füllt die erkannten Felder zum Prüfen aus. Bei PDFs wird die erste Seite ausgewertet. [Release Notes v1.3.1](docs/releases/v1.3.1.md)
-
-## Neu in v1.3.0 – SSO und zentrale Einstellungen
-
-- Optionaler Login über authentik (OpenID Connect) neben der bisherigen lokalen Anmeldung. Explizite Zuordnung zu bestehenden Hammond-Konten; Rollen und Fahrzeugfreigaben bleiben erhalten.
-- **Einstellungen** vereint persönliche Vorgaben, Home Assistant, SSO und Backup & Umzug. Globale Vorgaben für neue Benutzer bleiben für Administratoren einklappbar erreichbar.
-- Über **?** in den Home-Assistant- und SSO-Karten stehen Schritt-für-Schritt-Anleitungen mit YAML und Fehlerbehebung bereit. Die SSO-Übersicht zeigt die tatsächliche Konto-ID und Anmelde-E-Mail; der Client Secret bleibt verborgen.
-- SSO-Sitzungen enden spätestens nach acht Stunden. Lokale Sitzungen und persönliche Home-Assistant-API-Schlüssel behalten ihr bisheriges Verhalten.
-- Vor dem Update /config, /assets und die Containerkonfiguration sichern. Bestehende Mounts und JWT_SECRET beibehalten.
-
-[authentik einrichten](docs/AUTHENTIK.md) · [Home Assistant REST](docs/HOME-ASSISTANT-REST.md) · [Release Notes v1.3.0](docs/releases/v1.3.0.md)
-
-## Neu in v1.2.0 – Vue 3 und Vite
-
-- Weboberfläche mit Vue 3, Buefy 3, Chart.js 4 und Vite. Fahrzeuge, Tankvorgänge, Ausgaben, Anhänge und Wartungen bleiben in den vorhandenen Datenvolumes.
-- Die Stable-Version enthält die in Develop geprüften Verbesserungen an Einrichtung, Anmeldung, Fahrzeugfreigaben, Anhängen und automatischen Backups.
-- Beim Wechsel auf v1.2.0 erneut anmelden. Für HTTPS am Reverse Proxy `SESSION_COOKIE_SECURE=1` setzen. Details stehen in den [Release Notes](docs/releases/v1.2.0.md).
-
-## Neu in v1.1.11 – Home Assistant
-
-- Home Assistant: eigene read-only API für offene Wartungen mit persönlich widerrufbarem API-Schlüssel (nur Hash in der Datenbank). Abschnitt **Einstellungen → Home Assistant** (seit v1.3.0) für Schlüssel-Erstellung, Rotation und Widerruf.
-- **Empfohlen:** Native Home-Assistant-REST-Sensoren mit `secrets.yaml`, ohne Custom-Integration. Beispiel unter [`homeassistant/hammond_modern.yaml`](homeassistant/hammond_modern.yaml), Anleitung unter [`docs/HOME-ASSISTANT-REST.md`](docs/HOME-ASSISTANT-REST.md). Abfrage alle fünf Minuten.
-- **Optional/experimentell:** Home-Assistant-Custom-Integration mit dynamischen Sensoren pro Wartung; keine Schreibzugriffe.
-- Nur für die optionale Custom-Integration: manuell unter `/config/custom_components/hammond_modern` installieren und über Einstellungen → Geräte & Dienste einrichten. Kein offizieller Marketplace-Eintrag.
-- API-Schlüssel werden **nicht** in portable ZIP-Backups übernommen; nach einem Serverumzug bitte neu ausstellen. Siehe [Home Assistant ohne Integration](docs/HOME-ASSISTANT-REST.md) oder [optionale Custom-Integration](docs/HOME-ASSISTANT.md).
-
-## Neu in v1.1.10 – Erweiterte Finanzierung
-
-- Finanzierungsübersicht: ausstehende Zahlungen inklusive zukünftiger Zinsen und Schlussrate getrennt von der geschätzten aktuellen Kreditrestschuld. Übersicht pro Währung über aktive Pläne; fehlende Berechnungsdaten werden ausdrücklich angezeigt.
-
-- Finanzierung: optionale Anzahlung mit Zahlungsdatum bis heute, automatisch einmalig als Fahrzeugausgabe oder als bereits erfasst markieren. Bestehende Pläne über „Finanzierungsdetails ergänzen / bearbeiten“ erweitern; kein erneutes Anlegen der Raten erforderlich. Gespeicherte Anzahlungen sind festgeschrieben, die Vertragszinsen bleiben editierbar.
-- Optional Nettodarlehensbetrag, Sollzins und effektiver Jahreszins laut Vertrag erfassen. Gesamte geplante Zahlungen inklusive Anzahlung sowie Differenz aus Ratensumme und Nettodarlehen; geschätzte Restschuld aus Sollzins und berücksichtigten Raten (vereinfachtes Monatsmodell, keine Gebühren oder Sondertilgungen). Effektivzins wird dokumentiert, nicht als Sollzins verwendet. Vertragliche Raten und Schlussrate bleiben maßgeblich.
-- Optional abweichenden monatlichen Berechnungszins und Zinsanteil der ersten Rate aus dem Bank-Tilgungsplan hinterlegen. Zinsrundung je Rate auf Cent; die Vertragszinsen und automatischen Ausgaben bleiben unverändert. Ohne Zusatzwerte wird Sollzins / 12 genutzt.
-- Zusätzliche Finanzierungsdetails im portablen ZIP; ältere kompatible Backups bleiben importierbar. Vor dem Update eine externe Datensicherung erstellen. Für ein Downgrade die vor dem Update gesicherte kompatible Datenbank verwenden.
-
-## Änderungen aus v1.1.9 – Wartungserinnerungen, Fixkosten und Finanzierung
-
-- Wartungserinnerungen im Dashboard und Wartungscenter: nach Kalendertagen oder km-Stand aus Tankungen und Ausgaben, konfigurierbare Vorwarnung (Standard 30 Tage/1.000 km). Beim Abschluss mit tatsächlichem Datum und km-Stand erzeugen Wiederholungsregeln den Folgetermin und behalten die Historie. Optionaler ntfy-Push (pro Wartung aktivieren); E-Mail/andere Dienste sind noch nicht enthalten.
-- Fixkosten & Finanzierung: monatliche, vierteljährliche, halbjährliche oder jährliche Sollbuchungen für Versicherung, Steuer, Leasing, Finanzierung usw. Bei Finanzierung monatliche Ratenanzahl einschließlich optional abweichender letzter Rate. Historischer Beginn möglich: gesamte Ratenanzahl angeben; fehlende historische Raten nachtragen oder die ersten bereits erfassten Raten ausdrücklich berücksichtigen. Keine automatische Erkennung bereits vorhandener Ausgaben; es werden keine Zahlungen ausgelöst.
-- Der Server verbucht fällige Raten beim Start und periodisch im laufenden Betrieb, auch nach einem Neustart. Pro Rate sind Ausgabenerfassung und Fortschritt transaktional gekoppelt. Bereits gebuchte Raten werden beim manuellen Löschen nicht erneut erzeugt. Plan stoppen beendet weitere Buchungen; bestehende Ausgaben bleiben. Rest-Ratensumme ist kein Tilgungsplan/Kreditrestsaldo.
-- Neue Tabellen für Wartungsregeln und Kostenpläne sind im portablen ZIP enthalten, ältere kompatible ZIPs bleiben importierbar. Vor dem Update eine externe Datensicherung erstellen. Bei einem Downgrade auf v1.1.8 die vor dem Update gesicherte kompatible Datenbank verwenden.
-
-### Optional: ntfy-Erinnerungen
-
-In der Compose-Datei unter environment ergänzen:
-```yaml
-HAMMOND_NTFY_URL: https://ntfy.example.org/dein-privater-topic
-HAMMOND_NTFY_TOKEN: ${HAMMOND_NTFY_TOKEN:-}
+```bash
+docker compose version
+mkdir hammond-modern && cd hammond-modern || exit 1
+mkdir -p data/config data/assets
+(umask 077; set -C; printf 'JWT_SECRET=%s\n' "$(openssl rand -hex 32)" > .env)
 ```
-Die URL ist der vollständige Publish-Endpunkt inklusive Topic. Token bei authentifiziertem ntfy setzen und geheim halten. Einen privaten, zugriffsgeschützten Topic verwenden; keine öffentliche Beispiel-URL übernehmen. Pro Wartung den Schalter aktivieren. Der gemeinsame Kanal erhält generische Erinnerungen ohne Fahrzeug-/Benutzerdetails beim Vorwarnzeitpunkt und bei der Fälligkeit jeweils einmal (bei einem Absturz direkt nach Zustellung kann sich eine Nachricht wiederholen). Der Server prüft alle fünf Minuten, ohne URL wird nichts versendet. URL und Token sind Container-Konfiguration und nicht Teil des ZIP.
 
-## Änderungen aus v1.1.8 – Automatische Reifenlaufleistung und Kraftstoffsorten
+In `data/config` liegen die SQLite-Datenbanken, in `data/assets` die Anhänge und Rechnungen. Sichere beide Verzeichnisse und die `.env`. Halte die `.env` aus Git, Screenshots und Supportanfragen heraus.
 
-- Automatische Reifenlaufleistung: Montage-/Wechseldatum und Fahrzeug-Kilometerstand erfassen. Bei montierten Reifen wird die Differenz zum höchsten seit Montage erfassten km-Tankstand angezeigt. Beim Einlagern zählt der bestätigte Abmontagestand; beim nächsten Montieren wird zur bisherigen Laufleistung addiert.
-- Reifenwechsel für bis zu vier Radpositionen mit einem gemeinsamen Kilometerstand; alte Reifen einlagern, neue montieren. Bestehende montierte Reifen ohne Startstand können über Bearbeiten nacherfasst werden. Keine rückwirkende Schätzung. Ersatzräder zählen nicht, Meilen-Tankungen werden nicht mit km vermischt.
-- Kraftstofftyp Petrol (bestehende ID) heißt Super E5; Super E10 ist zusätzlich auswählbar. Vorhandene E5/Benzin-Zuordnungen bleiben erhalten und können bei Bedarf geändert werden.
-- Neue Montage-Daten sind im ZIP enthalten. Ältere kompatible ZIPs ohne diese Tabelle sind importierbar, enthalten aber keine aktiven Montageintervalle. Vor dem Update eine externe Datensicherung erstellen. Bei einem Downgrade auf v1.1.7 die vor dem Update gesicherte kompatible Datenbank verwenden.
+### 2. Vollständige Compose-Datei
 
-## Änderungen aus v1.1.7 – Reifen und Fahrzeugübersicht
+Speichere den folgenden Inhalt als `compose.yaml` neben der `.env`. Du kannst auch die [Compose-Vorlage](docs/installation/compose.yaml) herunterladen. Die [Vorlage für die Umgebungsvariablen](docs/installation/.env.example) zeigt alle Optionen. Übernimm daraus nur die benötigten Zeilen in deine bestehende `.env`.
 
-- **Fahrzeuge:** Eigene und freigegebene Fahrzeuge werden in einer eigenen Workspace-Übersicht angezeigt. Eigene Fahrzeuge lassen sich dort bearbeiten oder neu anlegen. Von der Fahrzeugübersicht und den Fahrzeugdetails direkt zu den verknüpften Reifen wechseln.
-- **Reifen:** Einzelne Reifen anlegen, bearbeiten, löschen, suchen und nach Fahrzeug filtern. Hersteller, Modell, Reifengröße, DOT (vierstelliger Produktionscode WWJJ), Reifensatz, Traglast-/Geschwindigkeitsindex, Runflat, Profiltiefe, Druck, Laufleistung, Kaufdatum/-preis, Lagerort, Notizen, Status und Einbauposition erfassen. Zuordnung optional; montierte Reifen brauchen Fahrzeug und Position. Jeder Nutzer verwaltet seine eigenen Reifen und darf nur zugängliche Fahrzeuge verknüpfen.
-- **Mehrfachanlage:** 1–4 Reifen mit gleichen Angaben pro Reifen gemeinsam anlegen. Montierte Reifen benötigen unterschiedliche freie Radpositionen; die Anlage ist transaktional. Jeder Reifen bleibt einzeln bearbeitbar.
-- **Neue Kacheln:** Heller/dunkler Modus mit besserem Textkontrast, prominente Fahrzeugzuordnung und Kennzeichen, zuletzt erfasster Kilometerstand aus Tankungen/Ausgaben (Originaleinheit), Kraftstoff, Baujahr, Hubraum, Historie sowie Reifenstatus und montierte Größen.
-- **Fahrer:** Durchsuchbare Liste der eigenen Fahrer mit Hinzufügen und Bearbeiten bei Bedarf, ohne ständig sichtbares Eingabeformular.
-- **Backup & Umzug:** ZIP-Backup sowie Original-Hammond- und Fuelly-Importe befinden sich unter Einstellungen → Backup & Umzug (seit v1.3.0). Vollständiger ZIP-Restore bleibt Administratoren vorbehalten. Reifen sind in neuen ZIPs enthalten. Alte kompatible ZIPs ohne Reifentabelle werden akzeptiert, ersetzen aber alle vorhandenen Daten einschließlich der Reifen (danach leere Reifenliste).
+```yaml
+services:
+  hammond-modern:
+    image: skoun181/hammond-modern:1.3.5
+    platform: linux/amd64
+    restart: unless-stopped
+    ports:
+      - "${HAMMOND_BIND:-127.0.0.1}:${HAMMOND_PORT:-3006}:3000"
+    environment:
+      TZ: "${TZ:-Europe/Berlin}"
+      JWT_SECRET: "${JWT_SECRET:?JWT_SECRET fehlt}"
+      SESSION_COOKIE_SECURE: "${SESSION_COOKIE_SECURE:-0}"
 
-**Update-Hinweis:** Der Entwicklungsstand mit überarbeiteten Fahrzeug- und Reifenkacheln sowie Mehrfachanlage wurde praktisch getestet (Anwenderbestätigung). Vor dem Update externe Datensicherung erstellen. Bei einem Wechsel zurück zu 1.1.6 eine vor dem Upgrade gesicherte, kompatible Datenbank verwenden.
+      # Passkeys
+      HAMMOND_PASSKEY_ORIGIN: "${HAMMOND_PASSKEY_ORIGIN:-}"
+
+      # authentik / OpenID Connect
+      HAMMOND_OIDC_ISSUER: "${HAMMOND_OIDC_ISSUER:-}"
+      HAMMOND_OIDC_CLIENT_ID: "${HAMMOND_OIDC_CLIENT_ID:-}"
+      HAMMOND_OIDC_CLIENT_SECRET: "${HAMMOND_OIDC_CLIENT_SECRET:-}"
+      HAMMOND_OIDC_REDIRECT_URI: "${HAMMOND_OIDC_REDIRECT_URI:-}"
+      HAMMOND_OIDC_GROUP: "${HAMMOND_OIDC_GROUP:-hammond-users}"
+      HAMMOND_OIDC_SUBJECT_MAP: "${HAMMOND_OIDC_SUBJECT_MAP:-}"
+
+      # Tankstellensuche und Wartungserinnerungen
+      TANKERKOENIG_API_KEY: "${TANKERKOENIG_API_KEY:-}"
+      HAMMOND_NTFY_URL: "${HAMMOND_NTFY_URL:-}"
+      HAMMOND_NTFY_TOKEN: "${HAMMOND_NTFY_TOKEN:-}"
+    volumes:
+      - ./data/config:/config
+      - ./data/assets:/assets
+```
+
+Die optionalen Werte bleiben beim ersten Start leer. Docker Compose liest die Variablen aus der [lokalen .env-Datei](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/). Ändere vorhandene Zeilen jeweils direkt, damit jede Variable nur einmal vorkommt.
+
+### 3. Starten und erstes Konto anlegen
+
+```bash
+docker compose config --quiet
+docker compose pull
+docker compose up -d
+docker compose ps
+curl -fsS http://127.0.0.1:3006/api/system/status
+```
+
+Bei einer leeren Datenbank meldet Hammond `{"initialized":false}`. Öffne [Hammond lokal](http://127.0.0.1:3006), lege das erste Administratorkonto mit E-Mail-Adresse und Passwort an und melde dich erneut an. Danach muss der Status `{"initialized":true}` lauten.
+
+**Bei einem entfernten Server** erreichst du die lokale Bindung über einen SSH-Tunnel. Starte ihn auf deinem PC und lasse das Terminal während der Einrichtung geöffnet.
+
+```bash
+ssh -N -L 3006:127.0.0.1:3006 benutzer@docker-host
+```
+
+Öffne anschließend auf dem PC dieselbe lokale Adresse. Schließe die Ersteinrichtung ab, bevor du Hammond für andere erreichbar machst.
+
+<details>
+<summary>Alternative für den lokalen Start mit docker run</summary>
+
+Verwende das Verzeichnis und die frisch erzeugte Datei `.env` aus Schritt 1. Führe diesen Start anstelle von Compose aus. Für eine spätere Änderung der Variablen musst du den Container mit denselben Datenpfaden neu erstellen. Die folgenden Beispiele zur Variablenersetzung beziehen sich auf Compose. Bei `docker run --env-file` die äußeren einfachen Anführungszeichen um JSON und Secrets weglassen.
+
+```bash
+docker pull skoun181/hammond-modern:1.3.5
+docker run -d \
+  --name hammond-modern \
+  --restart unless-stopped \
+  --env-file .env \
+  -p 127.0.0.1:3006:3000 \
+  -v "$PWD/data/config:/config" \
+  -v "$PWD/data/assets:/assets" \
+  skoun181/hammond-modern:1.3.5
+```
+
+</details>
+
+## HTTPS und Reverse Proxy
+
+In den Beispielen heißt Hammond `hammond.example.org` und authentik `auth.example.org`. Ersetze beide Namen durch deine eigenen Domains.
+
+1. Lege für Hammond einen DNS-Eintrag an, der auf den Reverse Proxy zeigt. Richte dort ein Zertifikat ein, dem alle verwendeten Geräte vertrauen.
+2. Leite den gesamten Host einschließlich `/api/` an den HTTP-Port von Hammond weiter. Erhalte den ursprünglichen `Host` einschließlich eines eventuell abweichenden Ports. Verwende für die native OIDC-Anmeldung keinen zusätzlichen Anmeldezwang vor dem Callback.
+3. Wähle das Ziel passend zum Standort des Proxys.
+
+| Reverse Proxy | Ziel und erforderliche Einstellung |
+| --- | --- |
+| Direkt auf dem Docker-Host | `http://127.0.0.1:3006` mit der Standardbindung |
+| Auf einem anderen Rechner | `HAMMOND_BIND` auf die LAN-IP des Docker-Hosts setzen, z. B. `192.0.2.10`. Ziel `http://192.0.2.10:3006`. Zugriff auf diesen Port auf den Proxy beschränken. |
+| Im selben Docker-Netz | Beide Dienste mit demselben Netz verbinden. Ziel `http://hammond-modern:3000`. Die Portfreigabe kann nach der Einrichtung entfallen. |
+
+Beispiel für Nginx innerhalb des HTTPS-Serverblocks eines direkt auf dem Host laufenden Proxys:
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:3006;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+}
+```
+
+Setze in der `.env` nun `SESSION_COOKIE_SECURE=1`. Übernimm **nach jeder Änderung** an `.env` oder `compose.yaml` die Konfiguration mit diesen Befehlen:
+
+```bash
+docker compose config --quiet
+docker compose up -d
+```
+
+Melde dich anschließend über `https://hammond.example.org` mit dem lokalen Konto an. Bei aktivierten sicheren Cookies funktioniert die Anmeldung über den direkten HTTP-Port nicht mehr. Die Verbindung vom Proxy zum Hammond-Container bleibt in diesem Beispiel HTTP.
+
+## authentik
+
+### 1. authentik bereitstellen
+
+Falls authentik bereits läuft, gehe direkt zur Anwendung. Für eine Neuinstallation verwende einen **separaten Stack** mit eigener `.env`. Die [offizielle Compose-Anleitung von authentik](https://docs.goauthentik.io/install-config/install/docker-compose/) beschreibt die Voraussetzungen und die aktuelle Compose-Datei. Führe diese Befehle in einem neuen Verzeichnis außerhalb des Hammond-Projekts aus.
+
+```bash
+(
+set -eC
+umask 077
+curl -fsSLo compose.yml https://docs.goauthentik.io/compose.yml
+printf 'PG_PASS=%s\n' "$(openssl rand -hex 36)" > .env
+printf 'AUTHENTIK_SECRET_KEY=%s\n' "$(openssl rand -hex 60)" >> .env
+docker compose pull
+docker compose up -d
+)
+```
+
+Beschränke den Zugriff während der Ersteinrichtung auf dein vertrauenswürdiges Netz. Öffne `http://SERVER-IP:9000` und richte das Konto `akadmin` ein. Stelle authentik danach unter `https://auth.example.org` bereit. Der Browser und der Hammond-Container müssen diesen Namen auflösen und dem Zertifikat vertrauen.
+
+### 2. Gruppe und Anwendung erstellen
+
+1. Lege in authentik unter **Directory → Groups** die Gruppe `hammond-users` an und füge die gewünschten Benutzer hinzu.
+2. Öffne **Applications → Applications → Create with provider**. Wähle den [OAuth2/OpenID-Provider](https://docs.goauthentik.io/add-secure-apps/providers/oauth2/) und übernimm die folgenden Werte.
+3. Binde die Anwendung unter **Policy / Group / User Bindings** an `hammond-users`. Prüfe, dass der Gruppenname im ID-Token unter `groups` enthalten ist.
+
+| Feld | Beispiel oder Auswahl |
+| --- | --- |
+| Anwendung / Slug | Hammond Modern / `hammond` |
+| Client Type / Client ID | Confidential / `hammond` |
+| Client Secret | Generierten Wert für die Hammond-Konfiguration aufbewahren |
+| Authorization Flow | Gewünschter Zustimmungsablauf, z. B. Explicit Consent |
+| Redirect URI (Strict) | `https://hammond.example.org/api/auth/oidc/callback` |
+| Signing Key / Encryption Key | RSA-Signaturschlüssel für RS256 / Verschlüsselungsschlüssel leer lassen |
+| Scope Mappings | `openid` und `profile` mit Gruppen |
+| Include claims in ID token | Aktiviert |
+| Issuer mode | Eigener Issuer pro Provider |
+| Subject mode | Für neue Anwendungen die Benutzer-UUID verwenden |
+
+Rufe `https://auth.example.org/application/o/hammond/.well-known/openid-configuration` auf. Kopiere den Wert von `issuer` exakt, einschließlich des abschließenden Schrägstrichs, falls vorhanden.
+
+### 3. Konten zuordnen und SSO aktivieren
+
+Hammond legt beim SSO-Login keine Konten an. Lege jedes Zielkonto zuerst in Hammond an. Die lokalen Rollen und Fahrzeugfreigaben bleiben maßgeblich.
+
+| Position in `HAMMOND_OIDC_SUBJECT_MAP` | Wert |
+| --- | --- |
+| Links | Exakter authentik-Claim `sub`. Bei UUID-Modus die Benutzer-UUID aus authentik verwenden. |
+| Rechts | Lokale Benutzer-ID aus **Einstellungen → SSO / authentik** des jeweiligen Hammond-Kontos |
+
+Wechsle zurück ins **Hammond-Verzeichnis**. Ergänze die folgenden Zeilen in dessen `.env`. Ersetze beide IDs, das Secret und die Domains. `SESSION_COOKIE_SECURE=1` muss bereits gesetzt sein.
+
+```dotenv
+HAMMOND_OIDC_ISSUER=https://auth.example.org/application/o/hammond/
+HAMMOND_OIDC_CLIENT_ID=hammond
+HAMMOND_OIDC_CLIENT_SECRET='CLIENT_SECRET_AUS_AUTHENTIK'
+HAMMOND_OIDC_REDIRECT_URI=https://hammond.example.org/api/auth/oidc/callback
+HAMMOND_OIDC_GROUP=hammond-users
+HAMMOND_OIDC_SUBJECT_MAP='{"AUTHENTIK_SUB":"HAMMOND_BENUTZER_ID"}'
+```
+
+Mehrere Konten stehen in **einem** JSON-Objekt, z. B. `'{"SUB_A":"ID_A","SUB_B":"ID_B"}'`. Jede Ziel-ID darf nur einmal vorkommen. Für Dockhand-Variablen das JSON direkt als Wert eintragen, ohne die äußeren einfachen Anführungszeichen der `.env`.
+
+Führe `docker compose config --quiet && docker compose up -d` aus. Öffne ein privates Browserfenster und wähle **Mit authentik anmelden**. Prüfe Fahrzeuge und Zugriffsrechte. Teste den lokalen Zugang als Rückfallmöglichkeit. [Details zu Kontozuordnung, Sitzungen und Fehlern](docs/AUTHENTIK.md)
+
+## Passkeys
+
+1. Prüfe, dass Hammond über HTTPS ohne Zertifikatswarnung erreichbar ist. Bei einer privaten Zertifizierungsstelle muss das Gerät deren Stammzertifikat akzeptieren.
+2. Trage in der Hammond-`.env` die Adresse aus dem Browser ein. Nutze einen DNS-Namen ohne Pfad oder abschließenden Schrägstrich. Ein abweichender HTTPS-Port gehört zur Adresse.
+
+```dotenv
+SESSION_COOKIE_SECURE=1
+HAMMOND_PASSKEY_ORIGIN=https://hammond.example.org
+```
+
+Übernimm die Änderung mit `docker compose up -d` und melde dich einmal lokal oder per SSO an. Öffne **Einstellungen → Passkeys → Passkey hinzufügen** und bestätige die Geräteabfrage, etwa mit Face ID auf dem iPhone. Melde dich ab und teste **Mit Passkey anmelden** unter derselben Adresse.
+
+Passkeys sind an den Hostnamen gebunden. Nach einem Domainwechsel oder einer portablen Wiederherstellung musst du sie neu registrieren. Behalte einen zweiten Anmeldeweg. [Passkeys verwalten](docs/PASSKEYS.md)
+
+## Weitere Integrationen
+
+| Dienst | Einrichtung und Test |
+| --- | --- |
+| Tankerkönig | Eigenen Schlüssel in `TANKERKOENIG_API_KEY` eintragen, Container aktualisieren und die Tankstellensuche mit einer deutschen PLZ testen. |
+| ntfy | `HAMMOND_NTFY_URL` auf den vollständigen privaten Endpunkt einschließlich Topic setzen, z. B. `https://ntfy.example.org/meine-wartung`. Bei Bedarf `HAMMOND_NTFY_TOKEN` setzen. Nach dem Update die Erinnerung an der jeweiligen Wartung aktivieren. |
+| Home Assistant | Unter **Einstellungen → Home Assistant** einen persönlichen Leseschlüssel erstellen und sofort kopieren. In Home Assistant als `Bearer hmha_…` in `secrets.yaml` speichern. Im [Paket](homeassistant/hammond_modern.yaml) die Ressource auf `https://hammond.example.org/api/integrations/homeassistant/maintenance` ändern. [Paket einrichten und Sensoren prüfen](docs/HOME-ASSISTANT-REST.md) |
+
+## Synology und Dockhand
+
+Lege einen Compose-Stack mit der vollständigen YAML oben an. Hinterlege die Variablen in den Stack-Einstellungen. Verwende die bisherigen absoluten Pfade auf dem NAS. Beispiel für die beiden Einträge unter `volumes`:
+
+```yaml
+    volumes:
+      - /volume1/docker/hammond/config:/config
+      - /volume1/docker/hammond/assets:/assets
+```
+
+Wenn du stattdessen eine **eigene Container-IP per macvlan** verwendest, entferne den Abschnitt `ports`. Ergänze am Ende des Dienstes die Netzzuordnung und auf oberster Ebene die Netzwerkdefinition. Ersetze den Beispielnamen und die Beispiel-IP durch das vorhandene Netzwerk und eine freie Adresse aus dessen Subnetz.
+
+```yaml
+    networks:
+      macvlan:
+        ipv4_address: 192.0.2.36
+
+networks:
+  macvlan:
+    external: true
+    name: macvlan
+```
+
+Der Reverse Proxy verwendet dann `http://192.0.2.36:3000` als Ziel. Prüfe die Erreichbarkeit vom Proxy aus. Die externe HTTPS-Adresse, der Passkey-Origin und die Callback-URL bleiben unverändert. [Synology-Anleitung](docs/SYNOLOGY.md)
+
+## Updates
+
+1. Sichere `compose.yaml`, `.env` und beide Datenverzeichnisse extern. Halte den Container für eine Dateikopie der SQLite-Datenbanken an oder verwende eine konsistente Online-Sicherung.
+2. Lies die [Release-Hinweise](https://github.com/Skoun181/hammond-modern/releases) und ändere in deiner bestehenden YAML nur den gewünschten Image-Tag. Für diese Version lautet er `skoun181/hammond-modern:1.3.5`.
+3. Führe im Stack-Verzeichnis die folgenden Befehle aus oder wähle in Dockhand **Pull & Redeploy**.
+
+```bash
+docker compose config --quiet
+docker compose pull
+docker compose up -d
+docker compose ps
+```
+
+Prüfe anschließend die Versionsnummer unten links, deine Fahrzeuge und die eingerichteten Anmeldewege. Bei einem unveränderten festen Tag führt `pull` keinen Versionssprung durch. Behalte `JWT_SECRET`, Datenpfade und Projektnamen bei.
+
+### Develop separat testen
+
+Benutze ein eigenes Verzeichnis mit eigener `.env`, eigenem `JWT_SECRET` und separaten Daten. Kopiere die vollständige Compose-Datei und ändere das Image auf `ghcr.io/skoun181/hammond-modern:develop`. Setze `HAMMOND_PORT=3007` und starte den Stack mit `docker compose -p hammond-develop up -d --pull always`. Nutze auch bei späteren Befehlen denselben Projektnamen.
+
+Verwende für HTTPS einen eigenen Hostnamen, für SSO eine eigene authentik-Anwendung und für Passkeys den Origin der Testinstanz. Binde niemals die produktiven Datenverzeichnisse gleichzeitig in Develop ein. [Develop-Builds](https://github.com/Skoun181/hammond-modern/actions/workflows/develop-publish.yml)
 
 ## Was kann Hammond Modern?
 
@@ -103,7 +289,8 @@ Die URL ist der vollständige Publish-Endpunkt inklusive Topic. Token bei authen
 | **Reifen** | Reifeninventar, Mehrfachanlage (1–4), DOT, Profil, Druck, Radposition, Kauf und Lagerort |
 | **Tankungen** | Menge, Kraftstoff, Kilometerstand, Preis, Gesamtbetrag, Tankstelle und Fahrer |
 | **Tankstellensuche** | Suche per deutscher PLZ mit eigenem Tankerkönig-API-Key |
-| **Kosten** | Tankkosten, Werkstattkosten, sonstige Ausgaben, Rechnungen und historische Statistiken |
+| **Kosten** | Tankungen, Fixkosten, Werkstatt und sonstige Ausgaben mit Rechnungen und Monatsvergleich |
+| **Kostenpläne** | Versicherungen, Abos, Leasing und Finanzierung mit Ratenverlauf und Löschvorschau |
 | **Wartung** | TÜV/HU, Inspektion und Service nach Datum und/oder Kilometerstand planen |
 | **Dashboard** | Fahrzeugübersicht, anstehende Wartungen, Kostenübersicht und Verbrauch |
 | **Backup & Umzug** | Portable ZIP-Sicherung mit Datenbank, Rechnungen, Uploads und geführter Wiederherstellung |
@@ -111,245 +298,6 @@ Die URL ist der vollständige Publish-Endpunkt inklusive Topic. Token bei authen
 | **Oberfläche** | Responsives Layout für PC und Smartphone, Dark-/Light-Mode, deutsche Beschriftungen |
 
 Die Verbrauchsberechnung benötigt mindestens zwei geeignete Volltankungen mit aufsteigenden Kilometerständen. NHTSA-Modellvorschläge decken nicht alle europäischen Fahrzeuge ab; Modelle lassen sich manuell eingeben.
-
-## Änderungen aus v1.1.6
-
-- Portables ZIP-Backup und Wiederherstellung für Administratoren, inklusive SQLite-Datenbank, Rechnungen und Uploads.
-- Integritäts- und Schema-Prüfung, Vorschau, Sicherheitsbackup und Recovery-Journal vor Datenersetzung.
-- Keine Passwort-Hashes oder Secrets im portablen ZIP. Ziel-Admin behält sein Passwort, weitere Benutzer benötigen neue Passwörter.
-- Export und Import wurden praktisch getestet.
-
-## Änderungen aus v1.1.5
-
-### 1. Import von Original-Hammond
-- Neuer Assistent unter **Einstellungen → Backup & Umzug → Hammond-Migration starten**.
-- Upload einer konsistenten **`hammond.db`-Sicherung** aus der ursprünglichen Hammond-Installation (max. 50 MB).
-- **Vorschau** mit Fahrzeugen, Tankungen und Ausgaben, bevor irgendetwas importiert wird.
-- **Automatische Gruppierung identischer Fahrzeugdatensätze**, z. B. mehrfach gespeicherte Fahrzeuge mit gleichem Namen, Kennzeichen, Hersteller und Modell. Zugehörige Tankungen und Ausgaben bleiben erhalten.
-- **Checkboxen** zur Auswahl der Fahrzeuge. Ohne Auswahl startet kein Import.
-- Erkennung bereits importierter Tankungen/Ausgaben anhand ihrer ursprünglichen IDs, um wiederholte Imports nicht zu duplizieren.
-- **Schreibgeschütztes Öffnen** der Quelldatei; Änderungen an der Zieldatenbank laufen in einer Transaktion.
-
-**Achtung:** Übernommen werden derzeit Fahrzeuge, Tankungen und Ausgaben. **Nicht enthalten** sind Benutzerkonten, Passwörter, Freigaben, Anhänge/Rechnungsdateien, alte Quick Entries und Erinnerungen. Fahrerzuordnungen werden nicht übernommen. Der erfolgreiche Abschluss eines Imports auf einem echten Original-Datenbestand wurde noch nicht als getestet bestätigt.
-
-[Ausführliche Migrationsanleitung](docs/MIGRATION-ORIGINAL-HAMMOND.md)
-
-### 2. Wartungscenter und Dashboard
-- Wartungen für **HU/TÜV, Inspektion und Service** mit Fälligkeitsdatum und/oder Kilometerstand.
-- Übersicht über anstehende Wartungen direkt im Dashboard.
-- Überarbeitete Kostenstatistiken mit Zeitraumfilter, Kostendiagrammen und Verbrauchsübersicht.
-- Schneller Einstieg **„Tankung hinzufügen“** mit Fahrzeugauswahl.
-- Die früheren **Quick Entries** wurden aus der Oberfläche entfernt.
-
-### 3. Design, Mobilgeräte und Zahlenformatierung
-- Bessere Fahrzeugdetails und Tabellen auf iPhone und Desktop.
-- Dark-Mode-Korrekturen für Tabellen, Hover-Effekt und Auswahllisten.
-- Währungen als formatierten Betrag, z. B. **76,63 €**, entsprechend den Einstellungen.
-- Literangaben in Statistiken und Fahrzeugdetails auf **eine Nachkommastelle**, z. B. **42,7 Lt**, gerundet.
-- Überarbeitete Import-Oberfläche mit besser lesbaren Hinweisen und Auswahlfeldern.
-
-### 4. Noch experimentell
-Eine automatische Wartungsbenachrichtigung ist derzeit nicht enthalten.
-
-## GitHub-Versionen
-
-| Branch / Tag | Zweck |
-| --- | --- |
-| [`stable/hammond-modern`](https://github.com/Skoun181/hammond-modern/tree/stable/hammond-modern) | Standardbranch für aktuelle Stable-Installationen |
-| [`develop/hammond-modern-next`](https://github.com/Skoun181/hammond-modern/tree/develop/hammond-modern-next) | Weiterentwicklung; Änderungen zunächst hier testen |
-| [`v1.3.5`](https://github.com/Skoun181/hammond-modern/releases/tag/v1.3.5) | Projektlinks und Kachellayout in den Einstellungen |
-| [`v1.3.4`](https://github.com/Skoun181/hammond-modern/releases/tag/v1.3.4) | Kostenübersicht und Ratenverlauf |
-| [`v1.3.3`](https://github.com/Skoun181/hammond-modern/releases/tag/v1.3.3) | Passkeys |
-| [`v1.3.2`](https://github.com/Skoun181/hammond-modern/releases/tag/v1.3.2) | Fix für die manuelle Tankeingabe und Mengeneinheit |
-| [`v1.3.1`](https://github.com/Skoun181/hammond-modern/releases/tag/v1.3.1) | Verbesserte Tankbeleg-Erkennung mit Foto- und PDF-Upload |
-| [`v1.3.0`](https://github.com/Skoun181/hammond-modern/releases/tag/v1.3.0) | Optionales authentik-SSO, zentrale Einstellungen und integrierte Hilfe |
-| [`v1.2.0`](https://github.com/Skoun181/hammond-modern/releases/tag/v1.2.0) | Vue 3, Vite und serverseitige Zugriffskontrolle |
-| [`v1.1.11`](https://github.com/Skoun181/hammond-modern/releases/tag/v1.1.11) | Home-Assistant-Wartungs-API, read-only API-Key und native REST-Anbindung | 
-| [`v1.1.10`](https://github.com/Skoun181/hammond-modern/releases/tag/v1.1.10) | Stable-Release mit erweiterter Finanzierung und transparenter Restschuldübersicht |
-| [`v1.1.9`](https://github.com/Skoun181/hammond-modern/releases/tag/v1.1.9) | Frühere Version mit Wartungserinnerungen, Fixkosten und Finanzierung |
-| [`v1.1.8`](https://github.com/Skoun181/hammond-modern/releases/tag/v1.1.8) | Frühere Version mit automatischer Reifenlaufleistung, Saisonwechsel und E5/E10 |
-| [`v1.1.7`](https://github.com/Skoun181/hammond-modern/releases/tag/v1.1.7) | Frühere Version mit Reifenverwaltung und neuen Fahrzeugkacheln |
-| [`v1.1.6`](https://github.com/Skoun181/hammond-modern/releases/tag/v1.1.6) | Frühere Version mit ZIP-Backup und Restore |
-| [`v1.1.5`](https://github.com/Skoun181/hammond-modern/releases/tag/v1.1.5) | Frühere Version |
-| [`v1.1.0`](https://github.com/Skoun181/hammond-modern/releases/tag/v1.1.0) | Frühere Version |
-| [`v1.0.0`](https://github.com/Skoun181/hammond-modern/releases/tag/v1.0.0) | Erste Stable-Version |
-
-Die Branches `stable` und `develop` können sich weiterentwickeln. Für einen **festen** Versionsstand das jeweilige Release-Tag auschecken. Es gibt keinen `master`-Branch mehr.
-
-## Installation
-
-### Voraussetzungen
-
-Docker Engine (oder Synology Container Manager), AMD64/x86-64, ein freier Host-Port (Standard: 3006). Für Compose zusätzlich Docker Compose v2, für den Quellcode-Build Git. Die Shell-Beispiele setzen Linux und OpenSSL voraus. ARM64-Images werden derzeit nicht angeboten.
-
-### Variante A – Docker Compose ohne Git (empfohlen)
-
-```bash
-mkdir -p hammond-modern/data/{config,assets}
-cd hammond-modern
-# Nur bei einer Neuinstallation ausführen:
-(umask 077; printf 'JWT_SECRET=%s\n' "$(openssl rand -hex 32)" > .env)
-```
-
-Datei `compose.yaml` erstellen:
-
-```yaml
-services:
-  hammond-modern:
-    image: skoun181/hammond-modern:1.3.5
-    container_name: hammond-modern
-    restart: unless-stopped
-    ports:
-      - "3006:3000"
-    environment:
-      TZ: Europe/Berlin
-      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET fehlt}
-      TANKERKOENIG_API_KEY: ${TANKERKOENIG_API_KEY:-}
-    volumes:
-      - ./data/config:/config
-      - ./data/assets:/assets
-```
-
-```bash
-docker compose pull
-docker compose up -d
-docker compose ps
-```
-
-Browser: `http://SERVER-IP:3006`. Beim ersten Start Administrator einrichten.
-
-### Variante B – Docker Pull und Docker Run (ohne Compose)
-
-In einem neuen Installationsverzeichnis:
-
-```bash
-mkdir -p hammond-modern/data/{config,assets}
-cd hammond-modern
-# Nur bei einer Neuinstallation ausführen:
-(umask 077; printf 'JWT_SECRET=%s\n' "$(openssl rand -hex 32)" > .env)
-printf 'TZ=Europe/Berlin\n' >> .env
-docker pull skoun181/hammond-modern:1.3.5
-docker run -d \
-  --name hammond-modern \
-  --restart unless-stopped \
-  --env-file .env \
-  -p 3006:3000 \
-  -v "$PWD/data/config:/config" \
-  -v "$PWD/data/assets:/assets" \
-  skoun181/hammond-modern:1.3.5
-```
-
-Browser: `http://SERVER-IP:3006`. Docker Pull allein startet keinen Container.
-
-### Variante C – Git Clone und lokaler Build
-
-```bash
-git clone --branch stable/hammond-modern https://github.com/Skoun181/hammond-modern.git
-cd hammond-modern
-# Optional: festen Release-Stand verwenden
-git checkout v1.3.5
-mkdir -p data/config data/assets
-# Nur bei einer Neuinstallation ausführen:
-(umask 077; printf 'JWT_SECRET=%s\n' "$(openssl rand -hex 32)" > .env)
-docker compose -f compose.test.yml up -d --build
-docker compose -f compose.test.yml ps
-```
-
-Browser: `http://SERVER-IP:3006`. Ohne den optionalen Checkout wird der aktuelle Stable-Branch gebaut. Der technische Containername ist bei dieser Variante `hammond-modern-next`.
-
-### Develop – GitHub Container Registry (GHCR)
-
-Der Entwicklungsstand wird über den Workflow [Publish Develop to GHCR](https://github.com/Skoun181/hammond-modern/actions/workflows/develop-publish.yml) bei Pushes auf `develop/hammond-modern-next` nach Backend-Tests, Docker-Build und einem Starttest veröffentlicht (linux/amd64). Stable auf Docker Hub wird separat über die getestete Release-Pipeline veröffentlicht.
-
-Sobald der Workflow erfolgreich abgeschlossen ist:
-
-```bash
-docker login ghcr.io -u DEIN_GITHUB_USERNAME
-docker pull ghcr.io/skoun181/hammond-modern:develop
-```
-
-Bei einem privaten Package wird zum Pull ein GitHub Personal Access Token (classic) mit `read:packages` und Zugriff auf das Package benötigt. Den Token als Passwort eingeben. Neu angelegte GHCR-Packages sind standardmäßig privat; die Sichtbarkeit in den Package-Einstellungen kontrollieren.
-
-In Dockhand die Registry `https://ghcr.io` mit GitHub-Benutzername und Token hinterlegen. Im Pull-Dialog diese Registry wählen, als Image `skoun181/hammond-modern` und als Tag `develop` eintragen (nicht erneut `ghcr.io/` voranstellen). Alternativ in einem separaten Compose-Stack das vollständige Image angeben:
-
-```yaml
-services:
-  hammond-develop:
-    image: ghcr.io/skoun181/hammond-modern:develop
-    container_name: hammond-modern-next
-    restart: unless-stopped
-    ports:
-      - "3007:3000"
-    environment:
-      TZ: Europe/Berlin
-      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET fehlt}
-      TANKERKOENIG_API_KEY: ${TANKERKOENIG_API_KEY:-}
-    volumes:
-      - ./develop-data/config:/config
-      - ./develop-data/assets:/assets
-```
-
-Für diese separate Testinstanz einen eigenen JWT_SECRET setzen und bei Bedarf die relativen Datenpfade durch eigene absolute Synology-Pfade ersetzen. Bei macvlan eine separate freie IP verwenden. Stable-Datenverzeichnisse niemals gleichzeitig einbinden; stattdessen ein ZIP-Backup aus Stable in die Testinstanz importieren (gleiche Admin-E-Mail, separates Passwort möglich).
-
-Für Updates das Develop-Image erneut pullen und den Testcontainer neu erstellen; `develop` ist ein veränderlicher Tag. Alternativ steht nach jedem erfolgreichen Publish ein commitbezogener Tag `sha-<vollständiger Commit-SHA>` zur Verfügung. Bei `manifest unknown` zuerst den Workflow-Status und den Package-Namen prüfen.
-
-### Konfiguration
-
-| Variable / Pfad | Bedeutung |
-| --- | --- |
-| `JWT_SECRET` | Pflicht: langer zufälliger Schlüssel; bei Updates beibehalten |
-| `TANKERKOENIG_API_KEY` | Optional: eigene API-Zugangsdaten für deutsche Tankstellensuche |
-| `TZ` | Zeitzone, Standard Europe/Berlin |
-| `/config` | Persistente Konfiguration und SQLite-Datenbank |
-| `/assets` | Persistente Anhänge und Rechnungen |
-
-Optional in `.env` ergänzen: `TANKERKOENIG_API_KEY=DEIN_EIGENER_API_KEY`. Secrets niemals veröffentlichen. Die Verzeichnisse und die .env-Datei sichern.
-
-### Optional: authentik-SSO
-
-Die lokale Anmeldung ist weiterhin möglich. Für SSO ist eine vertrauenswürdige HTTPS-Adresse erforderlich. In **Einstellungen → SSO / authentik** stehen Status, Kontodaten und die Hilfe zur Verfügung. Die Einrichtung erfolgt über den Docker-Stack; der Secret wird separat gespeichert.
-
-```yaml
-environment:
-  SESSION_COOKIE_SECURE: "1"
-  HAMMOND_OIDC_ISSUER: "https://AUTHENTIK-DOMAIN/application/o/hammond/"
-  HAMMOND_OIDC_CLIENT_ID: "hammond"
-  HAMMOND_OIDC_CLIENT_SECRET: "${HAMMOND_OIDC_CLIENT_SECRET}"
-  HAMMOND_OIDC_REDIRECT_URI: "https://HAMMOND-DOMAIN/api/auth/oidc/callback"
-  HAMMOND_OIDC_GROUP: "hammond-users"
-  HAMMOND_OIDC_SUBJECT_MAP: '{"AUTHENTIK-SUBJECT":"HAMMOND-USER-ID"}'
-```
-
-Links muss das tatsächliche authentik-Subject stehen (UUID empfohlen), rechts die unter SSO angezeigte lokale Hammond-ID. Die lokale Anmelde-E-Mail ist nicht der Anzeigename; sie ist als ID nur dann zu verwenden, wenn Hammond sie tatsächlich als ID anzeigt. Provider, RSA Signing Key, Claims, Gruppenbindung und genaue Schritte: [authentik-Anleitung](docs/AUTHENTIK.md). Separate Provider und Datenverzeichnisse für Stable und Develop verwenden.
-
-### Host-Port ändern
-
-Das Format lautet `HOSTPORT:CONTAINERPORT`. Intern bleibt Hammond auf **3000**. Beispiel: Host-Port 8085.
-
-In `compose.yaml` bzw. `compose.test.yml`:
-
-```yaml
-ports:
-  - "8085:3000"
-```
-
-Danach `docker compose up -d` (lokaler Build: `docker compose -f compose.test.yml up -d`). Bei Docker Run stattdessen `-p 8085:3000` verwenden; einen vorhandenen Container hierfür nach Sicherung und Prüfung seiner Bind Mounts stoppen, entfernen und mit demselben vollständigen Run-Befehl neu erstellen. Zugriff: `http://SERVER-IP:8085`.
-
-Für einen Reverse Proxy auf demselben Host kann die Bindung auf `127.0.0.1:8085:3000` eingeschränkt werden. Einen HTTP-Port nicht ungeschützt ins Internet freigeben; HTTPS oder VPN verwenden.
-
-### Synology / Dockhand
-
-Einen normalen Compose-Stack erstellen und Variante A verwenden. Relative Datenpfade bei Bedarf durch absolute DSM-Pfade ersetzen. JWT_SECRET und optional TANKERKOENIG_API_KEY in Dockhand als Environment-Variablen setzen. Für eine eigene LAN-IP per macvlan gibt es die [Synology-Compose-Vorlage](docker-compose.dockerhub.yml) und die [DSM-Anleitung](docs/SYNOLOGY.md). Netzwerkname, freie IP und Volume-Pfade anpassen. Bei macvlan ohne Port-Mapping ist die Anwendung direkt auf Container-IP:3000 erreichbar.
-
-### Updates und Backups
-
-Vor Updates den Container stoppen und die persistenten Verzeichnisse sowie .env sicher sichern (alternativ konsistente SQLite-Online-Sicherung plus Anhänge). Keine Datenverzeichnisse löschen. Den JWT_SECRET beibehalten.
-
-- Compose: Image-Tag auf die gewünschte veröffentlichte Version ändern, dann `docker compose pull && docker compose up -d`.
-- Docker Run: neues Image pullen, alten Container stoppen und entfernen, vollständigen Run-Befehl mit neuem Tag und unveränderten Bind Mounts erneut ausführen.
-- Git-Build: `git fetch origin --tags`, gewünschten Release-Tag auschecken oder `git switch stable/hammond-modern` und `git pull --ff-only origin stable/hammond-modern`; dann `docker compose -f compose.test.yml up -d --build`.
-
-Der feste Tag `1.3.5` ist für reproduzierbare Installationen empfohlen. `latest` aktualisiert laufende Container nicht automatisch. Stable und Develop nicht gegen dieselben Datenverzeichnisse betreiben.
 
 ## Backup, Wiederherstellung und Serverumzug
 
@@ -362,7 +310,7 @@ Anwendungsdaten wiederherstellen.
 - **Im ZIP:** Fahrzeuge, Tankungen, Ausgaben, Wartungen, Fahrer, Zuordnungen,
   Reifen, Einstellungen und Uploads/Rechnungen aus `/assets`, dazu ein Manifest mit
   Exportzeit, App-/Schema-Version, Anzahl der Datensätze und SHA-256-Prüfsummen.
-- **Nicht im ZIP:** Passwörter und Passwort-Hashes, JWT-Secret, API-Keys, Tokens,
+- **Nicht im ZIP:** Passwörter und Passwort-Hashes, Passkeys, JWT-Secret, API-Keys, Tokens,
   `.env`, Docker-Compose- oder Netzwerkkonfiguration.
 - **Sicherheit:** Admin-only, Größenlimits, Integritäts- und Schema-Prüfung,
   sichere ZIP-Pfade, Vorab-Sicherheitsbackup und SQLite-Transaktion.
@@ -375,7 +323,7 @@ Anwendungsdaten wiederherstellen.
   Schäden an Datenträgern erfordern dennoch ein externes Offline-Backup.
   Jeden Restore zuerst in einer Testinstanz üben.
 
-### Frische Installation mit benannten Volumes (optional)
+### Alternative für den lokalen Build mit benannten Volumes
 
 ```bash
 git clone --branch v1.3.5 https://github.com/Skoun181/hammond-modern.git
@@ -384,7 +332,7 @@ cd hammond-modern
 docker compose up -d --build
 ```
 
-Die neue `docker-compose.yml` verwendet benannte Volumes
+Die `docker-compose.yml` im Repository verwendet benannte Volumes
 `hammond_config` und `hammond_assets`. Der öffentliche Port ist über
 `HAMMOND_PORT` in der `.env` einstellbar (Standard `3006`, Containerport `3000`).
 
@@ -396,7 +344,7 @@ Die neue `docker-compose.yml` verwendet benannte Volumes
 2. Auf dem neuen Server v1.3.5 installieren und einen Admin mit derselben E-Mail-Adresse wie im Backup anlegen. Neues Passwort und JWT_SECRET sind möglich.
 3. ZIP auswählen und **Backup prüfen**. Maximal 512 MiB ZIP und 1 GiB entpackte Daten.
 4. Warnung bestätigen, Checkbox setzen und `ERSETZEN` eingeben. **Daten endgültig wiederherstellen** startet den Import mit Sicherheitsbackup.
-5. Mit Ziel-Admin-Passwort neu anmelden, weitere Benutzerpasswörter setzen und Fahrzeuge, Tankungen, Wartungen und Rechnungen prüfen. Alten Server erst danach abschalten.
+5. Mit dem Ziel-Admin-Passwort anmelden, weitere Benutzerpasswörter setzen und die SSO-Zuordnung prüfen. Passkeys neu registrieren und Fahrzeuge, Tankungen, Wartungen und Rechnungen prüfen. Alten Server erst danach abschalten.
 
 **[Vollständige Schritt-für-Schritt-Anleitung für Anfänger: Export, Import,
 Serverumzug, Datensicherheit und Offline-Volume-Backups](docs/BACKUP-RESTORE-SERVERUMZUG.md)**
@@ -429,11 +377,23 @@ Doppelte Fahrzeuge werden nur bei passender Identität gruppiert; unterschiedlic
 
 ## Fehlerdiagnose
 
+Prüfe zuerst den Containerstatus und die letzten Meldungen im Verzeichnis deiner Compose-Datei.
+
 ```bash
-docker compose -f compose.test.yml ps
-docker compose -f compose.test.yml logs --tail=100
-docker compose -f compose.test.yml restart
+docker compose config --quiet
+docker compose ps
+docker compose logs --tail=100 hammond-modern
 ```
+
+| Problem | Nächster Prüfschritt |
+| --- | --- |
+| Container startet nicht | Prüfe die Länge von JWT_SECRET, die Schreibrechte für beide Datenpfade und die Verfügbarkeit des Host-Ports. |
+| Leere Installation nach dem Update | Prüfe Projektnamen und Mounts, bevor du ein neues Konto anlegst. |
+| Proxy meldet 502 | Prüfe das HTTP-Ziel vom Proxy aus. Die Loopback-Adresse zeigt immer auf die eigene Umgebung. |
+| Anmeldung endet mit 403 | Vergleiche Browseradresse, Host-Header und SESSION_COOKIE_SECURE. |
+| Passkeys fehlen | Prüfe die HTTPS-Adresse ohne abschließenden Schrägstrich, das Zertifikat und die WebAuthn-Unterstützung des Browsers. |
+| SSO fehlt oder wird abgelehnt | Prüfe die sechs OIDC-Werte, die exakte Callback-URL, Gruppen im ID-Token und die Zuordnung von sub zur lokalen ID. |
+| Neue Einstellung fehlt | Erstelle den Container mit der aktualisierten Konfiguration neu und prüfe die Versionsnummer in der Seitenleiste. |
 
 Beim **Original-Hammond-Import** nur eine echte SQLite-`hammond.db`-Datei verwenden (max. 50 MB). Für **Backup & Umzug** dagegen ausschließlich eine portable ZIP-Sicherung (max. 512 MiB). Falls die Prüfung scheitert, zuerst prüfen, ob die Originaldatenbank konsistent gesichert wurde.
 
@@ -460,6 +420,10 @@ Für den Fernzugriff **HTTPS über Reverse Proxy oder VPN** verwenden und den HT
 ![Hammond Modern – Tankstellensuche](docs/screenshots/tankstellensuche.png)
 
 ## Weitere Dokumentation
+
+- [authentik und Kontozuordnung](docs/AUTHENTIK.md)
+- [Passkeys](docs/PASSKEYS.md)
+- [Home Assistant](docs/HOME-ASSISTANT-REST.md)
 
 - [Migration vom Original-Hammond](docs/MIGRATION-ORIGINAL-HAMMOND.md)
 - [Versionshistorie](CHANGELOG-MODERN.md)
