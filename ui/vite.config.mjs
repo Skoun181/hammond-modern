@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url'
+import { readFileSync } from 'node:fs'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig, loadEnv } from 'vite'
 
@@ -19,6 +20,10 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
     plugins: [vue()],
+    define: {
+      __HAMMOND_VERSION__: JSON.stringify('v' + readFileSync(new URL('../VERSION', import.meta.url), 'utf8').trim()
+        + (env.HAMMOND_REVISION ? ' · ' + env.HAMMOND_REVISION.slice(0, 7) : '')),
+    },
     resolve: {
       alias: Object.fromEntries(
         Object.entries(aliases).map(([alias, path]) => [

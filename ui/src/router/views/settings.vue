@@ -26,6 +26,7 @@ export default {
   },
   data: function() {
     return {
+      version: __HAMMOND_VERSION__,
       settingsModel: {
         currency: this.me?.currency || '',
         distanceUnit: this.me?.distanceUnit,
@@ -223,7 +224,7 @@ export default {
         <table class="table is-hoverable">
           <tr>
             <td>Current Version</td>
-            <td>2022.07.06</td>
+            <td>{{ version }}</td>
           </tr>
           <tr>
             <td>Website</td>

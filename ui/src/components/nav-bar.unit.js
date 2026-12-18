@@ -2,7 +2,7 @@ import NavBar from './nav-bar.vue'
 
 describe('@components/nav-bar', () => {
   function linksFor(role) {
-    const { vm } = shallowMount(
+    const wrapper = shallowMount(
       NavBar,
       createComponentMocks({
         router: true,
@@ -15,7 +15,8 @@ describe('@components/nav-bar', () => {
         },
       })
     )
-    return vm.links.map(link => link.name)
+    expect(wrapper.find('.hm-version').text()).toContain(__HAMMOND_VERSION__)
+    return wrapper.vm.links.map(link => link.name)
   }
 
   it('consolidates integration and backup navigation into settings', () => {

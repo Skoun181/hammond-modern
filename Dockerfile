@@ -12,6 +12,8 @@ WORKDIR /src/ui
 COPY ui/package.json ui/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY ui/ ./
+COPY VERSION /src/VERSION
+ARG HAMMOND_REVISION
 RUN npm run test:unit && npm run build
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates tzdata tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng imagemagick poppler-utils && rm -rf /var/lib/apt/lists/* && mkdir -p /config /assets /api
