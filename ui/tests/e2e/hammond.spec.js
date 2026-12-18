@@ -98,6 +98,31 @@ test('sets up Hammond, fills from a fuel receipt and exports a backup', async ({
   await expect(field(page, 'Erfasst von').locator('select')).not.toHaveValue('')
 
   await page.goto('/settings')
+  const info = page.getByRole('region', { name: 'Weitere Informationen' })
+  await expect(info).toContainText('Installierte Version v')
+  const originalViewport = page.viewportSize()
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 844 })
+    const home = await page.locator('#home-assistant').boundingBox()
+    const sso = await page.locator('#sso').boundingBox()
+    const backup = await page.locator('#backup').boundingBox()
+    const project = await info.boundingBox()
+    expect(Math.abs(home.x - project.x)).toBeLessThan(1)
+    expect(Math.abs(sso.x + sso.width - project.x - project.width)).toBeLessThan(1)
+    expect(Math.abs(home.width - sso.width)).toBeLessThan(1)
+    expect(project.y - backup.y - backup.height).toBeGreaterThan(10)
+    if (width === 390) expect(sso.y).toBeGreaterThan(home.y + home.height)
+    else expect(sso.y).toBe(home.y)
+  }
+  await page.setViewportSize(originalViewport)
+  for (const [label, template] of [
+    ['Fehler melden', 'bug_report.md'],
+    ['Neue Funktion vorschlagen', 'feature_request.md'],
+    ['Verbesserung vorschlagen', 'improvement_request.md'],
+  ]) {
+    await expect(info.getByRole('link', { name: label })).toHaveAttribute('href',
+      'https://github.com/Skoun181/hammond-modern/issues/new?template=' + template)
+  }
   await expect(page.getByRole('heading', { name: 'Home Assistant', exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'SSO / authentik', exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Backup & Umzug', exact: true })).toBeVisible()

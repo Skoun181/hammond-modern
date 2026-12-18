@@ -4,9 +4,13 @@
 
 Hammond Modern ist ein unabhängiger Community-Fork von [akhilrex/hammond](https://github.com/akhilrex/hammond). Das Projekt ist **nicht offiziell mit dem Originalautor verbunden**.
 
-**Stable-Stand: v1.3.4** · Weiterentwicklung im Develop-Branch · [Releases](https://github.com/Skoun181/hammond-modern/releases) · [Änderungsverlauf](CHANGELOG-MODERN.md)
+**Stable-Stand: v1.3.5** · Weiterentwicklung im Develop-Branch · [Releases](https://github.com/Skoun181/hammond-modern/releases) · [Änderungsverlauf](CHANGELOG-MODERN.md)
 
 > **Teststand:** Die alltäglichen Funktionen und die Migrationsvorschau wurden auf einer privaten Debian-13-LXC-Installation getestet. Das Docker-Hub-Image wurde außerdem erfolgreich auf einer Synology über Dockhand und macvlan gestartet (Anwenderbestätigung). Der portable ZIP-Export und -Import wurden praktisch getestet (Anwenderbestätigung). Ein vollständiger Original-Hammond-Import und umfassender Sicherheits- und Produktionstest sind weiterhin nicht bestätigt.
+
+## Neu in v1.3.5 – Einstellungen
+
+Die Einstellungen zeigen die Projektlinks und Feedbackformulare von Hammond Modern. Die Kacheln passen sich der verfügbaren Breite an. [Release Notes v1.3.5](docs/releases/v1.3.5.md)
 
 ## Neu in v1.3.4 – Kostenübersicht und Ratenverlauf
 
@@ -153,6 +157,7 @@ Eine automatische Wartungsbenachrichtigung ist derzeit nicht enthalten.
 | --- | --- |
 | [`stable/hammond-modern`](https://github.com/Skoun181/hammond-modern/tree/stable/hammond-modern) | Standardbranch für aktuelle Stable-Installationen |
 | [`develop/hammond-modern-next`](https://github.com/Skoun181/hammond-modern/tree/develop/hammond-modern-next) | Weiterentwicklung; Änderungen zunächst hier testen |
+| [`v1.3.5`](https://github.com/Skoun181/hammond-modern/releases/tag/v1.3.5) | Projektlinks und Kachellayout in den Einstellungen |
 | [`v1.3.4`](https://github.com/Skoun181/hammond-modern/releases/tag/v1.3.4) | Kostenübersicht und Ratenverlauf |
 | [`v1.3.3`](https://github.com/Skoun181/hammond-modern/releases/tag/v1.3.3) | Passkeys |
 | [`v1.3.2`](https://github.com/Skoun181/hammond-modern/releases/tag/v1.3.2) | Fix für die manuelle Tankeingabe und Mengeneinheit |
@@ -191,7 +196,7 @@ Datei `compose.yaml` erstellen:
 ```yaml
 services:
   hammond-modern:
-    image: skoun181/hammond-modern:1.3.4
+    image: skoun181/hammond-modern:1.3.5
     container_name: hammond-modern
     restart: unless-stopped
     ports:
@@ -223,7 +228,7 @@ cd hammond-modern
 # Nur bei einer Neuinstallation ausführen:
 (umask 077; printf 'JWT_SECRET=%s\n' "$(openssl rand -hex 32)" > .env)
 printf 'TZ=Europe/Berlin\n' >> .env
-docker pull skoun181/hammond-modern:1.3.4
+docker pull skoun181/hammond-modern:1.3.5
 docker run -d \
   --name hammond-modern \
   --restart unless-stopped \
@@ -231,7 +236,7 @@ docker run -d \
   -p 3006:3000 \
   -v "$PWD/data/config:/config" \
   -v "$PWD/data/assets:/assets" \
-  skoun181/hammond-modern:1.3.4
+  skoun181/hammond-modern:1.3.5
 ```
 
 Browser: `http://SERVER-IP:3006`. Docker Pull allein startet keinen Container.
@@ -242,7 +247,7 @@ Browser: `http://SERVER-IP:3006`. Docker Pull allein startet keinen Container.
 git clone --branch stable/hammond-modern https://github.com/Skoun181/hammond-modern.git
 cd hammond-modern
 # Optional: festen Release-Stand verwenden
-git checkout v1.3.4
+git checkout v1.3.5
 mkdir -p data/config data/assets
 # Nur bei einer Neuinstallation ausführen:
 (umask 077; printf 'JWT_SECRET=%s\n' "$(openssl rand -hex 32)" > .env)
@@ -344,7 +349,7 @@ Vor Updates den Container stoppen und die persistenten Verzeichnisse sowie .env 
 - Docker Run: neues Image pullen, alten Container stoppen und entfernen, vollständigen Run-Befehl mit neuem Tag und unveränderten Bind Mounts erneut ausführen.
 - Git-Build: `git fetch origin --tags`, gewünschten Release-Tag auschecken oder `git switch stable/hammond-modern` und `git pull --ff-only origin stable/hammond-modern`; dann `docker compose -f compose.test.yml up -d --build`.
 
-Der feste Tag `1.3.4` ist für reproduzierbare Installationen empfohlen. `latest` aktualisiert laufende Container nicht automatisch. Stable und Develop nicht gegen dieselben Datenverzeichnisse betreiben.
+Der feste Tag `1.3.5` ist für reproduzierbare Installationen empfohlen. `latest` aktualisiert laufende Container nicht automatisch. Stable und Develop nicht gegen dieselben Datenverzeichnisse betreiben.
 
 ## Backup, Wiederherstellung und Serverumzug
 
@@ -373,7 +378,7 @@ Anwendungsdaten wiederherstellen.
 ### Frische Installation mit benannten Volumes (optional)
 
 ```bash
-git clone --branch v1.3.4 https://github.com/Skoun181/hammond-modern.git
+git clone --branch v1.3.5 https://github.com/Skoun181/hammond-modern.git
 cd hammond-modern
 (umask 077; printf 'JWT_SECRET=%s\n' "$(openssl rand -hex 32)" > .env)
 docker compose up -d --build
@@ -388,7 +393,7 @@ Die neue `docker-compose.yml` verwendet benannte Volumes
 ### Umzug in fünf Schritten
 
 1. Als Admin auf dem alten Server **Einstellungen → Backup & Umzug → Backup herunterladen (.zip)** wählen und extern sichern.
-2. Auf dem neuen Server v1.3.4 installieren und einen Admin mit derselben E-Mail-Adresse wie im Backup anlegen. Neues Passwort und JWT_SECRET sind möglich.
+2. Auf dem neuen Server v1.3.5 installieren und einen Admin mit derselben E-Mail-Adresse wie im Backup anlegen. Neues Passwort und JWT_SECRET sind möglich.
 3. ZIP auswählen und **Backup prüfen**. Maximal 512 MiB ZIP und 1 GiB entpackte Daten.
 4. Warnung bestätigen, Checkbox setzen und `ERSETZEN` eingeben. **Daten endgültig wiederherstellen** startet den Import mit Sicherheitsbackup.
 5. Mit Ziel-Admin-Passwort neu anmelden, weitere Benutzerpasswörter setzen und Fahrzeuge, Tankungen, Wartungen und Rechnungen prüfen. Alten Server erst danach abschalten.

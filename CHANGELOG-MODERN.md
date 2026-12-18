@@ -1,5 +1,11 @@
 # Hammond Modern – Änderungsverlauf
 
+## v1.3.5
+
+- Unter „Weitere Informationen“ führen die Links zur Projektseite von Hammond Modern, zu Releases und zur Community. Fehlerberichte, Funktionswünsche und Verbesserungsvorschläge öffnen jeweils die passende GitHub-Vorlage.
+- Die Kacheln für Home Assistant und SSO schließen bündig mit den übrigen Einstellungen ab. Auf schmalen Bildschirmen stehen sie untereinander.
+- Zwischen Datenimport und „Weitere Informationen“ bleibt ein einheitlicher Abstand.
+
 ## v1.3.4
 
 - Die Kostenübersicht trennt Tankungen, Fixkosten, Werkstatt und sonstige Ausgaben. Kacheln und Monatsbalken verwenden dieselben Farben.
