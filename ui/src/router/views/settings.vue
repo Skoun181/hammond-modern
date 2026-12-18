@@ -211,53 +211,30 @@ export default {
       <p>Vollständige Backups und Wiederherstellungen sind Administratoren vorbehalten.</p>
       <router-link :to="{ name: 'import' }">Eigene Daten importieren</router-link>
     </section>
-    <hr />
-    <div class="columns">
-      <div class="twelve">
-        <h3 class="title">More Info</h3>
-        <p style="font-style: italic;">
-          This project is under active development which means I release new updates very frequently. I will eventually build the version
-          management/update checking mechanism. Until then it is recommended that you use something like watchtower which will automatically update
-          your containers whenever I release a new version or periodically rebuild the container with the latest image manually.
-        </p>
-        <br />
-        <table class="table is-hoverable">
-          <tr>
-            <td>Current Version</td>
-            <td>{{ version }}</td>
-          </tr>
-          <tr>
-            <td>Website</td>
-            <td><a href="https://github.com/akhilrex/hammond" target="_blank">https://github.com/akhilrex/hammond</a></td>
-          </tr>
-          <tr>
-            <td>Found a bug</td>
-            <td
-              ><a
-                href="https://github.com/akhilrex/hammond/issues?q=is%3Aissue+is%3Aopen+sort%3Aupdated-desc"
-                target="_blank"
-                rel="noopener noreferrer"
-                >Report here</a
-              ></td
-            >
-          </tr>
-          <tr>
-            <td>Feature Request</td>
-            <td
-              ><a
-                href="https://github.com/akhilrex/hammond/issues?q=is%3Aissue+is%3Aopen+sort%3Aupdated-desc"
-                target="_blank"
-                rel="noopener noreferrer"
-                >Request here</a
-              ></td
-            >
-          </tr>
-          <tr>
-            <td>Support the developer</td>
-            <td><a href="https://www.buymeacoffee.com/akhilrex" target="_blank" rel="noopener noreferrer">Buy him a beer!</a></td>
-          </tr>
-        </table>
+    <section class="box hm-settings-panel project-info" aria-labelledby="project-title">
+      <h2 id="project-title" class="title is-5">Weitere Informationen</h2>
+      <p>Hammond Modern · Installierte Version <strong>{{ version }}</strong></p>
+      <div class="project-links">
+        <div>
+          <h3 class="heading">Projekt</h3>
+          <a href="https://github.com/Skoun181/hammond-modern" target="_blank" rel="noopener noreferrer">Projektseite auf GitHub</a>
+          <a href="https://github.com/Skoun181/hammond-modern/releases" target="_blank" rel="noopener noreferrer">Versionen und Änderungen</a>
+          <a href="https://github.com/Skoun181/hammond-modern/discussions" target="_blank" rel="noopener noreferrer">Fragen und Hilfe</a>
+        </div>
+        <div>
+          <h3 class="heading">Feedback</h3>
+          <a href="https://github.com/Skoun181/hammond-modern/issues/new?template=bug_report.md" target="_blank" rel="noopener noreferrer">Fehler melden</a>
+          <a href="https://github.com/Skoun181/hammond-modern/issues/new?template=feature_request.md" target="_blank" rel="noopener noreferrer">Neue Funktion vorschlagen</a>
+          <a href="https://github.com/Skoun181/hammond-modern/issues/new?template=improvement_request.md" target="_blank" rel="noopener noreferrer">Verbesserung vorschlagen</a>
+        </div>
       </div>
-    </div>
+      <p class="help">Die Links öffnen GitHub in einem neuen Tab. Entferne persönliche Daten und Zugangsdaten aus Screenshots und Protokollen, bevor du sie veröffentlichst.</p>
+    </section>
   </Layout>
 </template>
+
+<style scoped>
+.project-links { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:1rem; margin:1.25rem 0; }
+.project-links .heading { color:var(--hm-muted); margin-bottom:.4rem; }
+.project-links a { display:block; width:fit-content; padding:.45rem 0; text-decoration:underline; text-underline-offset:.2em; }
+</style>

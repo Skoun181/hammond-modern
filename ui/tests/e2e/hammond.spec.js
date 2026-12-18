@@ -98,6 +98,16 @@ test('sets up Hammond, fills from a fuel receipt and exports a backup', async ({
   await expect(field(page, 'Erfasst von').locator('select')).not.toHaveValue('')
 
   await page.goto('/settings')
+  const info = page.getByRole('region', { name: 'Weitere Informationen' })
+  await expect(info).toContainText('Installierte Version v')
+  for (const [label, template] of [
+    ['Fehler melden', 'bug_report.md'],
+    ['Neue Funktion vorschlagen', 'feature_request.md'],
+    ['Verbesserung vorschlagen', 'improvement_request.md'],
+  ]) {
+    await expect(info.getByRole('link', { name: label })).toHaveAttribute('href',
+      'https://github.com/Skoun181/hammond-modern/issues/new?template=' + template)
+  }
   await expect(page.getByRole('heading', { name: 'Home Assistant', exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'SSO / authentik', exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Backup & Umzug', exact: true })).toBeVisible()
