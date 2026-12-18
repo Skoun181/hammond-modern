@@ -45,14 +45,15 @@ func SaveFinancingTerms(tx *gorm.DB,plan db.RecurringCost,user db.User,t db.Fina
  d,err:=time.ParseInLocation("2006-01-02",t.DownPaymentDate,time.Local)
  if err!=nil{return err}
  exp:=db.Expense{VehicleID:plan.VehicleID,UserID:user.ID,Amount:float32(t.DownPaymentCents)/100,Currency:plan.Currency,DistanceUnit:user.DistanceUnit,Date:time.Date(d.Year(),d.Month(),d.Day(),12,0,0,0,time.Local),ExpenseType:"Finanzierung",Comments:plan.Title+" – einmalige Anzahlung (Sollbuchung)",Source:"FinancingDownPayment"}
- return tx.Create(&exp).Error
+ if err=tx.Create(&exp).Error;err!=nil{return err}
+ return tx.Create(&db.CostBooking{ExpenseID:exp.ID,PlanID:plan.ID}).Error
 }
 // Constant nominal annual rate / 12, end-of-month payments; no special
 // repayments, fees or actual bank settlement. APR is informational.
 func FinancingSummary(p db.RecurringCost,t *db.FinancingTerms)(total,creditCost,balance *int64){
  if p.Category!="Finanzierung"||p.Installments<1||p.Installments>600{return}
- sum:=int64(p.Installments)*p.AmountCents
- if p.FinalCents!=nil{sum+=*p.FinalCents-p.AmountCents}
+ var sum int64
+ for i:=0;i<p.Installments;i++{sum+=CostAmount(p,i)}
  all:=sum
  if t!=nil{all+=t.DownPaymentCents}
  total=&all

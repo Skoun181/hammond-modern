@@ -4,7 +4,7 @@ import { applySavedTheme, toggleTheme } from '@utils/theme-modern'
 
 export default {
   data() {
-    return { theme: 'dark', mobileOpen: false }
+    return { version: __HAMMOND_VERSION__, theme: 'dark', mobileOpen: false }
   },
   computed: {
     ...authComputed,
@@ -63,7 +63,7 @@ export default {
           <span aria-hidden="true">{{ theme === 'dark' ? '☀' : '☾' }}</span>
           {{ theme === 'dark' ? 'Helles Design' : 'Dunkles Design' }}
         </button>
-        <span class="hm-version">Hammond Modern · Community Edition</span>
+        <span class="hm-version">Hammond Modern · Community Edition<br />{{ version }}</span>
       </div>
     </aside>
   </div>

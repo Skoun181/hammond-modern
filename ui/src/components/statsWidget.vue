@@ -1,18 +1,14 @@
 <script>
 import { addDays, addMonths } from 'date-fns'
-import { formatMoney } from '@utils/format-modern'
 import { mapState } from 'vuex'
+import { formatMoney, normalizeCurrency } from '@utils/format-modern'
+import { costCategories, costEntries, costSummaries, emptyCosts } from '@utils/cost-breakdown'
 
-import axios from 'axios'
 export default {
-  props: {
-    user: {
-      type: Object,
-      required: true,
-    },
-  },
-  data: function() {
+  props: { user: { type: Object, required: true } },
+  data() {
     return {
+      dateRangeOption: 'past_30_days',
       dateRangeOptions: [
         { label: 'Diese Woche', value: 'this_week' },
         { label: 'Dieser Monat', value: 'this_month' },
@@ -21,108 +17,29 @@ export default {
         { label: 'Dieses Jahr', value: 'this_year' },
         { label: 'Gesamter Zeitraum', value: 'all_time' },
       ],
-      dateRangeOption: 'past_30_days',
-      stats: [],
-      loadError: false,
     }
   },
   computed: {
-    ...mapState('utils', ['isMobile']),
-    summaryObject() {
-      if (this.stats == null) {
-        return [
-          [
-            {
-              label: 'Gesamtausgaben',
-              value: this.formatCurrency(0, this.user.currency),
-            },
-            {
-              label: 'Tankkosten',
-              value: `${this.formatCurrency(0, this.user.currency)} (0)`,
-            },
-            {
-              label: 'Sonstige Ausgaben',
-              value: `${this.formatCurrency(0, this.user.currency)} (0)`,
-            },
-          ],
-        ]
-      }
-      return this.stats.map((x) => {
-        return [
-          {
-            label: 'Gesamtausgaben',
-            value: this.formatCurrency(x.expenditureTotal, x.currency),
-          },
-          {
-            label: 'Tankkosten',
-            value: `${this.formatCurrency(x.expenditureFillups, x.currency)} (${x.countFillups})`,
-          },
-          {
-            label: 'Sonstige Ausgaben',
-            value: `${this.formatCurrency(x.expenditureExpenses, x.currency)} (${x.countExpenses})`,
-          },
-        ]
-      })
+    ...mapState('vehicles', ['vehicles']),
+    summaries() {
+      const end = new Date()
+      const start = this.startDate(end)
+      const results = costSummaries(costEntries(this.vehicles), start, end)
+      return results.length ? results : [{ currency: normalizeCurrency(this.user.currency), ...emptyCosts() }]
     },
-  },
-  watch: {
-    dateRangeOption(newOne, old) {
-      if (newOne === old) {
-        return
-      }
-      this.getStats()
-    },
-  },
-  mounted() {
-    this.getStats()
+    categories() { return costCategories },
   },
   methods: {
-    formatCurrency(number, currencyCode) {
-      if (!currencyCode) {
-        currencyCode = (this.user && this.user.currency) || 'EUR'
-      }
-      return formatMoney(number, currencyCode)
-    },
-    getStats() {
-      this.loadError = false
-      axios
-        .get('/api/me/stats', {
-          params: {
-            start: this.getStartDate(),
-            end: new Date(),
-          },
-        })
-        .then((data) => {
-          this.stats = Array.isArray(data.data) ? data.data : []
-        })
-        .catch(() => { this.loadError = true; this.stats = [] })
-    },
-    getStartDate() {
-      const toDate = new Date()
+    money(cents, currency) { return formatMoney(cents / 100, currency) },
+    startDate(now) {
+      const day = new Date(now.getFullYear(), now.getMonth(), now.getDate())
       switch (this.dateRangeOption) {
-        case 'this_week':
-          var currentDayOfWeek = toDate.getDay()
-          var toSubtract = 0
-          if (currentDayOfWeek === 0) {
-            toSubtract = -6
-          }
-          if (currentDayOfWeek > 1) {
-            toSubtract = -1 * (currentDayOfWeek - 1)
-          }
-          toDate.setHours(0, 0, 0, 0)
-          return addDays(toDate, toSubtract)
-        case 'this_month':
-          return new Date(toDate.getFullYear(), toDate.getMonth(), 1)
-        case 'past_30_days':
-          return addDays(toDate, -30)
-        case 'past_3_months':
-          return addMonths(toDate, -3)
-        case 'this_year':
-          return new Date(toDate.getFullYear(), 0, 1)
-        case 'all_time':
-          return new Date(1969, 4, 20)
-        default:
-          return new Date(1969, 4, 20)
+        case 'this_week': return addDays(day, -((day.getDay() + 6) % 7))
+        case 'this_month': return new Date(now.getFullYear(), now.getMonth(), 1)
+        case 'past_30_days': return addDays(day, -30)
+        case 'past_3_months': return addMonths(day, -3)
+        case 'this_year': return new Date(now.getFullYear(), 0, 1)
+        default: return new Date(0)
       }
     },
   },
@@ -130,23 +47,33 @@ export default {
 </script>
 
 <template>
-  <div>
+  <div class="cost-summary">
     <div class="hm-stats-heading">
       <h2 class="title is-4">Kostenübersicht – alle meine Fahrzeuge</h2>
-      <b-select v-model="dateRangeOption" class="hm-stats-period">
-        <option v-for="option in dateRangeOptions" :key="option.value" :value="option.value">
-          {{ option.label }}
-        </option>
+      <b-select v-model="dateRangeOption" class="hm-stats-period" aria-label="Zeitraum der Kostenübersicht">
+        <option v-for="option in dateRangeOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
       </b-select>
     </div>
-    <b-notification v-if="loadError" type="is-danger" :closable="false">Statistiken konnten nicht geladen werden.</b-notification>
-    <div v-for="(currencyLevel, index) in summaryObject" :key="index" class="modern-stat-grid">
-      <div v-for="item in currencyLevel" :key="item.label" class="modern-stat-card">
-        <div>
-          <p class="heading">{{ item.label }}</p>
-          <p class="title is-4">{{ item.value }}</p>
-        </div>
+    <div v-for="summary in summaries" :key="summary.currency" class="cost-summary-grid">
+      <div class="cost-summary-card total-card">
+        <p>Gesamtausgaben</p>
+        <strong>{{ money(summary.total, summary.currency) }}</strong>
+      </div>
+      <div v-for="category in categories" :key="category.key" class="cost-summary-card" :style="{ '--category-color': category.color }">
+        <p>{{ category.label }}</p>
+        <strong>{{ money(summary[category.key], summary.currency) }}</strong>
+        <small>{{ summary.counts[category.key] }} Buchungen</small>
       </div>
     </div>
   </div>
 </template>
+
+<style scoped>
+.cost-summary-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; margin-bottom:22px; }
+.cost-summary-card { min-width:0; padding:13px 15px; border:1px solid var(--hm-border); border-left:4px solid var(--category-color, var(--hm-border)); border-radius:10px; background:var(--hm-surface); }
+.cost-summary-card p { margin:0 0 7px; color:var(--hm-muted); font-size:.72rem; text-transform:uppercase; letter-spacing:.04em; }
+.cost-summary-card strong { display:block; font-size:clamp(1rem,1.6vw,1.5rem); overflow-wrap:anywhere; }
+.cost-summary-card small { color:var(--hm-muted); font-size:.72rem; }
+@media(max-width:1100px) { .cost-summary-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:600px) { .cost-summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; } .total-card { grid-column:1 / -1; } .cost-summary-card { padding:10px 12px; } }
+</style>

@@ -11,6 +11,7 @@ import (
  "github.com/gin-gonic/gin"
 )
 type costInput struct{
+ Rates []db.CostRate `json:"rates"`
  VehicleID string `json:"vehicleId"`
  Title string `json:"title"`
  Category string `json:"category"`
@@ -69,6 +70,7 @@ func planningAuth(c *gin.Context){
 }
 func RegisterRecurringCostController(router *gin.RouterGroup){
  group:=router.Group("/recurring-costs");group.Use(planningAuth)
+ registerPlanChanges(group)
  group.GET("",func(c *gin.Context){
   var plans []db.RecurringCost
   if err:=db.DB.Where("owner_user_id = ? AND deleted_at IS NULL",c.GetString("userId")).Order("created_at DESC").Find(&plans).Error;err!=nil{c.JSON(500,gin.H{"error":"Kostenpläne konnten nicht geladen werden"});return}
@@ -79,7 +81,7 @@ func RegisterRecurringCostController(router *gin.RouterGroup){
   var calculations []db.FinancingCalculation
   if err:=db.DB.Where("plan_id IN (?)",db.DB.Model(&db.RecurringCost{}).Select("id").Where("owner_user_id = ? AND deleted_at IS NULL",c.GetString("userId"))).Find(&calculations).Error;err!=nil{c.JSON(500,gin.H{"error":"Berechnungsdaten konnten nicht geladen werden"});return}
   for i:=range calculations{if t:=byPlan[calculations[i].PlanID];t!=nil{t.Calculation=&calculations[i]}}
-  views:=make([]costView,0,len(plans));for _,p:=range plans{views=append(views,costOutput(p,byPlan[p.ID]))};c.JSON(200,views)
+  views:=make([]costView,0,len(plans));for _,p:=range plans{if service.LoadRates(db.DB,&p)!=nil{c.Status(500);return};views=append(views,costOutput(p,byPlan[p.ID]))};c.JSON(200,views)
  })
  group.POST("",func(c *gin.Context){
   c.Request.Body=http.MaxBytesReader(c.Writer,c.Request.Body,16384)
@@ -91,6 +93,10 @@ func RegisterRecurringCostController(router *gin.RouterGroup){
   if !access{c.JSON(403,gin.H{"error":"Fahrzeug nicht freigegeben"});return}
   if strings.TrimSpace(user.Currency)==""{c.JSON(422,gin.H{"error":"Bitte zuerst eine Währung in den Einstellungen festlegen"});return}
   plan:=db.RecurringCost{OwnerUserID:user.ID,VehicleID:in.VehicleID,Title:in.Title,Category:in.Category,AmountCents:in.AmountCents,Currency:user.Currency,StartDate:in.StartDate,IntervalMonths:in.IntervalMonths,Installments:in.Installments,FinalCents:in.FinalCents,Notes:in.Notes}
+  plan.Rates=in.Rates
+  for i,r:=range plan.Rates{
+   if !service.ValidRate(plan,r)||r.FromMonth<=plan.StartDate[:7]||(i>0&&r.FromMonth<=plan.Rates[i-1].FromMonth){c.JSON(422,gin.H{"error":"Preisänderungen chronologisch nach dem Startmonat und innerhalb der Laufzeit angeben."});return}
+  }
   // The user explicitly confirms the earliest N scheduled installments
   // already exist in their expense history. Do not create them again.
   if in.AlreadyRecorded!=nil{
@@ -99,6 +105,7 @@ func RegisterRecurringCostController(router *gin.RouterGroup){
   }
   err=db.DB.Transaction(func(tx *gorm.DB)error{
    if e:=tx.Create(&plan).Error;e!=nil{return e}
+   for _,r:=range plan.Rates{r.PlanID=plan.ID;if e:=tx.Create(&r).Error;e!=nil{return e}}
    if in.Financing!=nil{return service.SaveFinancingTerms(tx,plan,user,*in.Financing,time.Now())}
    return nil
   })
@@ -116,6 +123,7 @@ func RegisterRecurringCostController(router *gin.RouterGroup){
    if e:=tx.Where("id = ? AND owner_user_id = ? AND deleted_at IS NULL",c.Param("id"),user.ID).First(&plan).Error;e!=nil{return e}
    allowed,e:=service.PlanningAccess(tx,user.ID,plan.VehicleID)
    if e!=nil{return e};if !allowed{return errTireVehicle}
+   if e=service.LoadRates(tx,&plan);e!=nil{return e}
    return service.SaveFinancingTerms(tx,plan,user,in,time.Now())
   })
   if errors.Is(err,gorm.ErrRecordNotFound){c.Status(404);return}

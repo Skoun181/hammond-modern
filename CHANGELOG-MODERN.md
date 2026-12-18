@@ -1,5 +1,12 @@
 # Hammond Modern – Änderungsverlauf
 
+## v1.3.4
+
+- Die Kostenübersicht trennt Tankungen, Fixkosten, Werkstatt und sonstige Ausgaben. Kacheln und Monatsbalken verwenden dieselben Farben.
+- Kostenpläne unterstützen Preisänderungen ab einem Monat. Bereits berücksichtigte Raten und vereinbarte Schlussraten bleiben erhalten.
+- Vor dem Löschen eines Plans zeigt Hammond die betroffenen Buchungen. Passende ältere Buchungen ohne Plan-ID müssen einzeln ausgewählt werden. Manuelle Ausgaben bleiben erhalten.
+- Seitenleiste und Einstellungen zeigen die installierte Version.
+
 ## v1.3.3
 
 - Optionale WebAuthn-Passkeys für Anmeldung und Verwaltung in den Einstellungen.

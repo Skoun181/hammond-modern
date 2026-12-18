@@ -42,6 +42,7 @@ jobs:
           file: ./Dockerfile
           platforms: linux/amd64
           load: true
+          build-args: HAMMOND_REVISION=${{ github.sha }}
           tags: ghcr.io/skoun181/hammond-modern:develop
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}

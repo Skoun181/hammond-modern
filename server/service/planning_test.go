@@ -14,7 +14,7 @@ func TestRecurringFinancingBookings(t *testing.T){
  if err!=nil{t.Fatal(err)}
  db.DB=g
  t.Cleanup(func(){db.DB=old;sql,_:=g.DB();sql.Close()})
- if err=g.AutoMigrate(&db.User{},&db.Vehicle{},&db.UserVehicle{},&db.Expense{},&db.Fillup{},&db.RecurringCost{},&db.FinancingTerms{},&db.FinancingCalculation{});err!=nil{t.Fatal(err)}
+ if err=g.AutoMigrate(&db.User{},&db.Vehicle{},&db.UserVehicle{},&db.Expense{},&db.Fillup{},&db.RecurringCost{},&db.CostRate{},&db.CostBooking{},&db.FinancingTerms{},&db.FinancingCalculation{});err!=nil{t.Fatal(err)}
  user:=db.User{Email:"plan@example.test",Currency:"EUR",DistanceUnit:db.KILOMETERS}
  v:=db.Vehicle{Nickname:"Auto"}
  for _,x:=range []interface{}{&user,&v}{if err=g.Create(x).Error;err!=nil{t.Fatal(err)}}
