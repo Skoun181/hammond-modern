@@ -142,8 +142,8 @@ export default {
 <template>
   <Layout>
     <h1 class="title">Your Settings</h1>
-    <div class="columns"
-      ><div class="column">
+    <div class="hm-settings-grid">
+      <div>
         <form class="box " @submit.prevent="saveSettings">
           <h1 class="subtitle">
             These will be used as default values whenever you create a new fillup or expense.
@@ -180,7 +180,7 @@ export default {
           </b-field>
         </form>
       </div>
-      <div class="column">
+      <div>
         <form class="box" @submit.prevent="changePassword">
           <h1 class="subtitle">Change password</h1>
           <b-field label="Old Password">
@@ -200,9 +200,9 @@ export default {
       </div>
     </div>
     <Passkeys />
-    <div class="columns is-multiline hm-integration-settings">
-      <div class="column is-half"><HomeAssistant /></div>
-      <div class="column is-half"><SSOSettings /></div>
+    <div class="hm-settings-grid">
+      <HomeAssistant />
+      <SSOSettings />
     </div>
     <SiteDefaults v-if="isAdmin && siteDefaults" :user="user" :settings="siteDefaults" />
     <Backup v-if="isAdmin" />
